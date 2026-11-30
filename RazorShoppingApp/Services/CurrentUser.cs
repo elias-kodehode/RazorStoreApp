@@ -30,7 +30,7 @@ public class CurrentUser(
 
     public bool IsInRole(string role)
     {
-        return false;
+        return this.Principal?.IsInRole(role) ?? false;
     }
 
 }
@@ -43,4 +43,5 @@ public interface ICurrentUser
 
     public bool IsAuthenticated { get; }
     Task<ApplicationUser?> GetUserAsync();
+    bool IsInRole(string role);
 }
