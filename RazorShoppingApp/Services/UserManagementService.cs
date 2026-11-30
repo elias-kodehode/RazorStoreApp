@@ -23,6 +23,10 @@ public class UserManagementService(
 
     public async Task<ToggleRoleResult> ToggleRoleAsync(string userId)
     {
+
+        if (!currentUser.IsInRole(Roles.Admin))
+            throw new UnauthorizedAccessException();
+
         if (currentUser.UserId == userId)
             return new CannotModifySelf();
 
