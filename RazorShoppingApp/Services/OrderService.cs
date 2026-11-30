@@ -1,4 +1,5 @@
 ﻿using RazorShoppingApp.Models;
+using RazorShoppingApp.Results;
 
 namespace RazorShoppingApp.Services;
 
@@ -7,27 +8,22 @@ public class OrderService(
     BasketService basketService,
     ICurrentUser currentUser)
 {
-    public async Task<Order> CheckoutAsync()
+    public async Task<CheckoutResult> CheckoutAsync()
     {
         if (!currentUser.IsAuthenticated) throw new UnauthorizedAccessException();
 
-        var basket = await basketService.GetBasketAsync() ?? throw new KeyNotFoundException("Basket not found");
+        var basket = await basketService.GetBasketAsync();
 
-        if (basket.Items.Count == 0) throw new InvalidOperationException("basket is empty");
+        if (basket is null) return new BasketNotFound();
 
-        //var now = DateTime.UtcNow;
+        if (basket.Items.Count == 0) return new EmptyBasket();
 
-        //if (basket.ExpiresAt <= now)
-        //{
-        //    await basketService.DeleteBasketAsync();
-        //    throw new InvalidOperationException("Basket has expired");
-        //}
+        var user = await currentUser.GetUserAsync() ?? throw new InvalidOperationException("The authenticated user no longer exists.");
 
-        var user = await currentUser.GetUserAsync() ?? throw new KeyNotFoundException("User not found");
         var totalPrice = basket.CalculateTotal();
 
         if (user.Credit < totalPrice)
-            throw new InvalidOperationException("Not enough credit");
+            return new InsufficientCredit(totalPrice, user.Credit);
 
 
         List<OrderItem> items = [.. basket.Items.Select(item => new OrderItem
@@ -50,6 +46,7 @@ public class OrderService(
 
 
         await db.SaveChangesAsync();
-        return order;
+
+        return new CheckoutSuccess(order);
     }
 }

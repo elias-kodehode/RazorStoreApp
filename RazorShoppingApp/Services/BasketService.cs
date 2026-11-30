@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using RazorShoppingApp.Models;
+using RazorShoppingApp.Results;
 
 namespace RazorShoppingApp.Services;
 
@@ -50,27 +51,15 @@ public class BasketService(
             .FirstOrDefaultAsync(basket => basket.UserId == _userId && basket.ExpiresAt > DateTime.UtcNow);
     }
 
-
-    //public async Task DeleteBasketAsync()
-    //{
-    //    var basket = await db.Baskets.FirstOrDefaultAsync(x => x.UserId == _userId);
-
-    //    if (basket is null)
-    //        return;
-
-    //    db.Baskets.Remove(basket);
-    //    await db.SaveChangesAsync();
-    //}
-
-    public async Task AddProductAsync(int productId, int quantity = 1)
+    public async Task<AddProductResult> AddProductAsync(int productId, int quantity = 1)
     {
         if (quantity <= 0)
-            throw new ArgumentException("Quantity must be greater than zero");
+            return new InvalidQuantity(quantity);
 
         var exists = await db.Products.AnyAsync(x => x.Id == productId);
 
         if (!exists)
-            throw new KeyNotFoundException("Product not found.");
+            return new ProductNotFound();
 
         var basket = await GetOrCreateBasketAsync();
 
@@ -94,15 +83,20 @@ public class BasketService(
 
         RefreshExpiration(basket);
         await db.SaveChangesAsync();
+
+        return new ProductAdded();
     }
 
-    public async Task UpdateQuantityAsync(int basketItemId, int quantity)
+    public async Task<UpdateQuantityResult> UpdateQuantityAsync(int basketItemId, int quantity)
     {
         if (quantity <= 0)
-            throw new ArgumentOutOfRangeException(nameof(quantity), "Quantity must be greater than or equal to 1");
+            return new InvalidQuantity(quantity);
 
 
-        var basketItem = await GetBasketItemAsync(basketItemId) ?? throw new KeyNotFoundException("Basket item not found.");
+        var basketItem = await GetBasketItemAsync(basketItemId);
+
+        if (basketItem is null)
+            return new BasketItemNotFound();
 
 
         basketItem.Quantity = quantity;
@@ -111,6 +105,7 @@ public class BasketService(
         RefreshExpiration(basketItem.Basket);
 
         await db.SaveChangesAsync();
+        return new QuantityUpdated();
     }
 
     private static void RefreshExpiration(Basket basket)
@@ -129,13 +124,17 @@ public class BasketService(
                 item.Basket.ExpiresAt > DateTime.UtcNow);
     }
 
-    public async Task DeleteBasketItemAsync(int basketItemId)
+    public async Task<DeleteBasketItemResult> DeleteBasketItemAsync(int basketItemId)
     {
-        var basketItem = await GetBasketItemAsync(basketItemId)
-                ?? throw new KeyNotFoundException("Basket item not found.");
+        var basketItem = await GetBasketItemAsync(basketItemId);
+
+        if (basketItem is null)
+            return new BasketItemNotFound();
 
         db.BasketItems.Remove(basketItem);
         await db.SaveChangesAsync();
+
+        return new BasketItemDeleted();
     }
 
 }

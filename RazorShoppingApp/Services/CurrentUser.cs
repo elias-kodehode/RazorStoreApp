@@ -28,6 +28,11 @@ public class CurrentUser(
     public Task<ApplicationUser?> GetUserAsync() =>
         Principal is { } principal ? userManager.GetUserAsync(principal) : Task.FromResult<ApplicationUser?>(null);
 
+    public bool IsInRole(string role)
+    {
+        return false;
+    }
+
 }
 
 

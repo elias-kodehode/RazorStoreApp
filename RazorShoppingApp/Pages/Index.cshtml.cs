@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using RazorShoppingApp.Models;
+using RazorShoppingApp.Results;
 using RazorShoppingApp.Services;
 
 namespace RazorShoppingApp.Pages;
@@ -32,9 +33,21 @@ public class IndexModel(
 
     public async Task<IActionResult> OnPostAddToBasketAsync(int productId)
     {
-        await basketService.AddProductAsync(productId);
-        return RedirectToPage();
+        var result = await basketService.AddProductAsync(productId);
+
+        return result switch
+        {
+            ProductNotFound => ShowError("Product not found"),
+            ProductAdded => RedirectToPage(),
+            InvalidQuantity error => ShowError("Invalid Quantity: " + error.Quantity)
+        };
     }
 
+
+    private RedirectToPageResult ShowError(string message)
+    {
+        this.TempData["Error"] = message;
+        return RedirectToPage();
+    }
 }
 

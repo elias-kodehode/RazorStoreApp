@@ -2,17 +2,21 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using RazorShoppingApp.Data;
+using RazorShoppingApp.Models;
+using RazorShoppingApp.Services;
 
 namespace RazorShoppingApp.Pages.Dashboard.Users;
 
 public class ManageModel(
-    UserManager<ApplicationUser> userManager) : PageModel
+    UserManager<ApplicationUser> userManager,
+    UserManagementService userManagement) : PageModel
 {
 
 
     public ApplicationUser AppUser { get; private set; } = default!;
     public IList<string> UserRoles { get; private set; } = [];
 
+    public List<Order> Orders { get; private set; } = [];
 
     public async Task<IActionResult> OnGetAsync(string id)
     {
@@ -21,6 +25,8 @@ public class ManageModel(
         if (user is null)
             return NotFound();
 
+
+        this.Orders = await userManagement.GetOrdersByUserIdAsync(user.Id);
         this.AppUser = user;
         this.UserRoles = [.. await userManager.GetRolesAsync(AppUser)];
 
@@ -45,17 +51,8 @@ public class ManageModel(
 
         if (user is null) return NotFound();
 
-        var isAdmin = await userManager.IsInRoleAsync(user, Roles.Admin);
+        var result = await userManagement.ToggleRoleAsync(user.Id);
 
-        var result = isAdmin ?
-            await userManager.RemoveFromRoleAsync(user, Roles.Admin)
-            : await userManager.AddToRoleAsync(user, Roles.Admin);
-
-
-        if (!result.Succeeded)
-        {
-            return this.BadRequest(result.Errors.ToList());
-        }
 
         return RedirectToPage(new { id });
     }

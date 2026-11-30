@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using RazorShoppingApp.Models;
+using RazorShoppingApp.Results;
 using RazorShoppingApp.Services;
 
 namespace RazorShoppingApp.Pages;
@@ -21,34 +22,38 @@ public class BasketModel(
 
     public async Task<IActionResult> OnPostPurchaseAsync()
     {
-        try
-        {
-            var order = await orderService.CheckoutAsync();
-        }
-        catch (InvalidOperationException ex) when (ex.Message == "Not enough credit")
-        {
-            return NotFound();
-        }
-        return RedirectToPage();
-    }
+        var result = await orderService.CheckoutAsync();
 
-    //public async Task<IActionResult> OnPostDeleteAsync()
-    //{
-    //    await basketService.DeleteBasketAsync();
-    //    this.Basket = null;
-    //    return Page();
-    //}
+        return result switch
+        {
+            CheckoutSuccess => RedirectToPage("/Orders"),
+            InsufficientCredit credit => ShowError($"You need {credit.Required - credit.Available:N2} NOK more to complete this purchase."),
+            EmptyBasket => ShowError("Basket is empty"),
+            BasketNotFound => ShowError("Basket not found")
+        };
+    }
 
     public async Task<IActionResult> OnPostUpdateQuantityAsync(int basketItemId, int quantity)
     {
-        await basketService.UpdateQuantityAsync(basketItemId, quantity);
-        return RedirectToPage();
+        var result = await basketService.UpdateQuantityAsync(basketItemId, quantity);
+
+        return result switch
+        {
+            QuantityUpdated => RedirectToPage(),
+            InvalidQuantity error => ShowError($"{error.Quantity} is not a valid quantity. Must be atleast 1."),
+            BasketItemNotFound => ShowError("This item is no longer in your basket")
+        };
     }
 
     public async Task<IActionResult> OnPostDeleteBasketItemAsync(int id)
     {
-        await basketService.DeleteBasketItemAsync(id);
-        return RedirectToPage();
+        var result = await basketService.DeleteBasketItemAsync(id);
+
+        return result switch
+        {
+            BasketItemDeleted => RedirectToPage(),
+            BasketItemNotFound => ShowError("This item is no longer in your baket")
+        };
     }
 
     public async Task<IActionResult> OnPostPlaceOrder()
@@ -62,6 +67,12 @@ public class BasketModel(
 
 
 
+        return RedirectToPage();
+    }
+
+    private RedirectToPageResult ShowError(string message)
+    {
+        TempData["Error"] = message;
         return RedirectToPage();
     }
 }
