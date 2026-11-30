@@ -1,0 +1,16 @@
+﻿@page "/Order/{id:int}"
+@model RazorShoppingApp.Pages.OrderModel
+
+<a class="btn btn-outline-primary" asp-page="/Orders">
+    <i class="bi bi-arrow-left"></i>
+</a>
+<h1>Order ID: @this.Model.Order.Id</h1>
+
+<h3>Products</h3>
+
+<ul>
+    @foreach(var item in this.Model.Order.Items)
+    {
+        <li>@item.ProductName</li>
+    }
+</ul>

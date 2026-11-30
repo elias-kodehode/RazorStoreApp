@@ -1,0 +1,32 @@
+﻿@page
+@model RazorShoppingApp.Pages.OrdersModel
+
+
+
+<h1>Orders</h1>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>Order ID</th>
+            <th>Date</th>
+            <th>Total(NOK)</th>
+            <th></th>
+            <th></th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var x in Model.Orders)
+        {
+            <tr>
+                <td>@x.Id</td>
+                <td>@x.CreatedAt</td>
+                <td>@x.CalculateTotal()</td>
+                <td>
+                    <a class="btn btn-primary" asp-page="Order" asp-route-id="@x.Id">View Order</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

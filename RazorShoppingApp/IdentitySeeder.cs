@@ -1,37 +1,60 @@
 ﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using RazorShoppingApp.Data;
 
 namespace RazorShoppingApp;
 
 public static class IdentitySeeder
 {
+
+    private const string AdminEmail = "admin@admin.com";
+    private const string AdminPassword = "Admin123!";
+
     public static async Task SeedAsync(IServiceProvider serviceProvider)
     {
         var userManager = serviceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         var roleManager = serviceProvider.GetRequiredService<RoleManager<IdentityRole>>();
 
-        if (!await roleManager.RoleExistsAsync("Admin"))
-            await roleManager.CreateAsync(new IdentityRole("Admin"));
 
-        var adminEmail = "admin@admin.com";
+        if (!await roleManager.RoleExistsAsync(Roles.Customer))
+            EnsureSucceeded(await roleManager.CreateAsync(new IdentityRole(Roles.Customer)));
 
-        var adminUser = await userManager.FindByEmailAsync(adminEmail);
+        if (!await roleManager.RoleExistsAsync(Roles.Admin))
+            EnsureSucceeded(await roleManager.CreateAsync(new IdentityRole(Roles.Admin)));
 
-        if(adminUser is null)
+
+        var adminUser = await userManager.FindByEmailAsync(AdminEmail);
+
+        if (adminUser is null)
         {
-            adminUser = new ApplicationUser { 
+            adminUser = new ApplicationUser
+            {
                 UserName = "Admin",
-                Email = adminEmail,
+                Email = AdminEmail,
                 EmailConfirmed = true
             };
 
-            var result = await userManager.CreateAsync(adminUser, "Admin123!");
-
-            if (!result.Succeeded)
-                throw new Exception(string.Join(", ",result.Errors.Select(x => x.Description)));
-
-            if (!await userManager.IsInRoleAsync(adminUser, "Admin"))
-                await userManager.AddToRoleAsync(adminUser, "Admin");
+            var result = await userManager.CreateAsync(adminUser, AdminPassword);
+            EnsureSucceeded(result);
         }
+
+        if (!await userManager.IsInRoleAsync(adminUser, Roles.Admin))
+            EnsureSucceeded(await userManager.AddToRoleAsync(adminUser, Roles.Admin));
+
+        var users = await userManager.Users.ToListAsync();
+
+        foreach (var user in users)
+        {
+            if (!await userManager.IsInRoleAsync(user, Roles.Customer))
+                EnsureSucceeded(await userManager.AddToRoleAsync(user, Roles.Customer));
+        }
+
+    }
+
+    private static void EnsureSucceeded(IdentityResult result)
+    {
+        if (!result.Succeeded)
+            throw new InvalidOperationException(
+                string.Join(", ", result.Errors.Select(x => x.Description)));
     }
 }

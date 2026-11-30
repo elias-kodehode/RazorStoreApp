@@ -43,8 +43,11 @@
 
 
 <p>Price: @Model.Basket?.CalculateTotal()</p>
-<button class="btn btn-outline-success" >Purchase</button>
 
-@* <form id="clearBasket" method="post" asp-page-handler="Delete">
-    <button type="submit" class="btn btn-danger">Clear Basket</button>
-</form> *@
+@if(this.Model.Basket?.Items.Count > 0)
+{
+    <form method="post" asp-page-handler="Purchase" onsubmit="return confirm('Are you sure?');">
+        <button type="submit" class="btn btn-primary">Purchase</button>
+    </form>
+
+}

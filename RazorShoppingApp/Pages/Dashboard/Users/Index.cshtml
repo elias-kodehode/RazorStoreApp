@@ -1,0 +1,24 @@
+﻿@page
+@model RazorShoppingApp.Pages.Dashboard.Users.IndexModel
+
+<h3>Users</h3>
+
+<table class="table table-hover table-bordered">
+    <thead class="thead-dark">
+        <tr>
+            <th scope="col">Id</th>
+            <th scope="col">Email</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var user in Model.Users)
+        {
+            <tr>
+                <th scope="row">
+                    <a asp-page="/Dashboard/Users/Edit" asp-route-id="@user.Id">@user.Id</a>
+                </th>
+                <td>@user.Email</td>
+            </tr>
+        }
+    </tbody>
+</table>

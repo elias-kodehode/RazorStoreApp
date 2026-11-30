@@ -11,13 +11,13 @@ public class EditModel(AppDbContext db) : PageModel
     [BindProperty]
     public ProductInput Input { get; set; } = default!;
 
-    [BindProperty(SupportsGet =true)]
+    [BindProperty(SupportsGet = true)]
     private Product Product { get; set; } = default!;
 
     public async Task<IActionResult> OnGetAsync(int id)
     {
 
-        var product  = await db.Products.FindAsync(id);
+        var product = await db.Products.FindAsync(id);
 
         if (product is null)
             return NotFound();
@@ -43,7 +43,7 @@ public class EditModel(AppDbContext db) : PageModel
 
         await db.SaveChangesAsync();
         this.TempData["Success"] = "Product updated successfully";
-        return RedirectToPage("/Products");
+        return RedirectToPage("./Index");
     }
 
     public async Task<IActionResult> OnPostDeleteAsync(int id)

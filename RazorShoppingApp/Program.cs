@@ -11,7 +11,6 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 
 builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlServer(connectionString));
 
-builder.Services.AddTransient<IEmailSender, EmailSender>();
 
 builder.Services
     .AddIdentity<ApplicationUser, IdentityRole>()
@@ -19,14 +18,8 @@ builder.Services
     .AddDefaultTokenProviders()
     .AddDefaultUI();
 
-
-builder.Services.Configure<IdentityOptions>(x =>
-{
-    x.Password.RequiredLength = 3;
-
-});
-
 builder.Services.AddAuthorizationBuilder()
+    .AddPolicy("User", policy => policy.RequireRole("User", "Admin"))
     .AddPolicy("Admin", policy => policy.RequireRole("Admin"));
 
 builder.Services.ConfigureApplicationCookie(options =>
@@ -35,6 +28,7 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.AccessDeniedPath = "/Identity/Account/AccessDenied";
 });
 
+builder.Services.AddTransient<IEmailSender, EmailSender>();
 builder.Services.AddScoped<BasketService>();
 builder.Services.AddScoped<OrderService>();
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();
@@ -42,9 +36,12 @@ builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 builder.Services.AddMemoryCache();
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
-//builder.Services.AddHostedService<BasketCleanerService>();
+builder.Services.AddHostedService<BasketCleanerService>();
 
-builder.Services.AddRazorPages();
+builder.Services.AddRazorPages(options =>
+{
+    options.Conventions.AuthorizeFolder("/Dashboard", Roles.Admin);
+});
 
 var app = builder.Build();
 

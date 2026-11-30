@@ -1,0 +1,58 @@
+﻿@page
+@model RazorShoppingApp.Pages.Dashboard.Products.IndexModel
+
+
+
+<h3>Products</h3>
+
+<table class="table table-hover table-bordered">
+    <thead class="thead-dark">
+        <tr>
+            <th>Id</th>
+            <th>Name</th>
+            <th>Description</th>
+            <th>Price</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var p in Model.Products)
+        {
+            <tr>
+                <td>@p.Id</td>
+                <td>@p.Name</td>
+                <td>@p.Description</td>
+                <td>@p.Price</td>
+                @if (User.IsInRole("Admin"))
+                {
+                    <td>
+                        <a asp-page="/Dashboard/Products/Edit" asp-route-id="@p.Id" class="btn btn-primary">Edit</a>
+                    </td>
+                    <td>
+                        <form asp-page-handler="Delete" asp-route-id="@p.Id" onsubmit="return confirm('Are you sure?');">
+                            <button class="btn btn-danger">Delete</button>
+                        </form>
+                    </td>
+                }
+            </tr>
+        }
+    </tbody>
+</table>
+
+<h3>Add New Product</h3>
+<form method="post">
+    <div class="form-group">
+        <label asp-for="Input.Name"></label>
+        <input class="form-control" asp-for="Input.Name" />
+    </div>
+    <div class="form-group">
+        <label asp-for="Input.Description"></label>
+        <input class="form-control" asp-for="Input.Description" />
+    </div>
+    <div class="form-group">
+        <label asp-for="Input.Price"></label>
+        <input class="form-control" asp-for="Input.Price" />
+    </div>
+
+    <button class="btn btn-primary" type="submit">Add</button>
+</form>
+ 

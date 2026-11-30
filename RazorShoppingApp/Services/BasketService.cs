@@ -33,7 +33,7 @@ public class BasketService(
             db.Baskets.Add(basket);
         }
 
-        basket.ExpiresAt = now.AddMinutes(5);
+        basket.ExpiresAt = now.Add(BasketLifetime);
         basket.Items.Clear();
         basket.CreatedAt = now;
         await db.SaveChangesAsync();
@@ -46,7 +46,7 @@ public class BasketService(
         return db
             .Baskets
             .Include(basket => basket.Items)
-            .ThenInclude((BasketItem item) => item.Product)
+            .ThenInclude(item => item.Product)
             .FirstOrDefaultAsync(basket => basket.UserId == _userId && basket.ExpiresAt > DateTime.UtcNow);
     }
 

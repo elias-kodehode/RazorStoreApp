@@ -8,38 +8,46 @@
 
     var user = await CurrentUser.GetUserAsync();
     
-        if(user is not null)
-        {
-            <li class="nav-item">
-                <div class="nav-link">
-                    @user.Credit.ToString("C")
-                </div>
-            </li>
-        }
+    if(user is not null)
+    {
+        <li class="nav-item" title="Wallet">
+            <div class="nav-link">
+                @user.Credit.ToString("C")
+            </div>
+        </li>
+    }
 
     <li class="nav-item">
-            <a asp-page="/Basket" class="nav-link">
+            <a asp-page="/Basket" class="nav-link" title="Basket">
             <i class="bi bi-cart3"></i>
         </a>
     </li>
 
-        @if (User.IsInRole("Admin"))
-        {
-            <li class="nav-item">
-                <a class="nav-link" asp-page="/Dashboard">
-                    <i class="bi bi-gear-fill"></i>
-                </a>
-            </li>
-        }
 
+
+     <li class="nav-item">
+            <a class="nav-link" asp-page="/Orders" title="Orders">
+                <i class="bi bi-receipt"></i>
+            </a>
+     </li>
     <li class="nav-item">
             <a class="nav-link" asp-area="Identity" asp-page="/Account/Manage/Index" title="Manage">
                 <i class="bi bi-person-circle"></i>
         </a>
     </li>
+
+    
+        @if (User.IsInRole("Admin"))
+        {
+            <li class="nav-item">
+                <a class="nav-link" asp-page="/Dashboard/Index" title="Dashboard">
+                    <i class="bi bi-gear-fill"></i>
+                </a>
+            </li>
+        }
     <li class="nav-item">
         <form class="form-inline" asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Page("/Index", new { area = "" })">
-            <button  type="submit" class="nav-link btn">
+            <button  type="submit" class="nav-link btn" title="Log out">
                     <i class="bi bi-box-arrow-right"></i>
             </button>
         </form>

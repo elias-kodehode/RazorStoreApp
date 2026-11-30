@@ -6,11 +6,11 @@ namespace RazorShoppingApp.Data;
 public class ApplicationUser : IdentityUser
 {
     public Basket? Basket { get; set; }
-    /// <summary>
-    /// Credit in NOK
-    /// </summary>
-    public decimal Credit { get; set; } = 250000;
+    public decimal Credit { get; set; } = 250000m;
     public ICollection<Order> Orders { get; set; } = [];
+
+
+
 }
 
 

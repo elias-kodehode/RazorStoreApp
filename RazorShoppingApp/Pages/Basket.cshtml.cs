@@ -6,8 +6,8 @@ using RazorShoppingApp.Services;
 namespace RazorShoppingApp.Pages;
 
 public class BasketModel(
-    //AppDbContext db,
-    BasketService basketService) : PageModel
+    BasketService basketService,
+    OrderService orderService) : PageModel
 {
     public Basket? Basket { get; set; } = null;
 
@@ -16,6 +16,20 @@ public class BasketModel(
         this.Basket = await basketService.GetBasketAsync();
 
         return Page();
+    }
+
+
+    public async Task<IActionResult> OnPostPurchaseAsync()
+    {
+        try
+        {
+            var order = await orderService.CheckoutAsync();
+        }
+        catch (InvalidOperationException ex) when (ex.Message == "Not enough credit")
+        {
+            return NotFound();
+        }
+        return RedirectToPage();
     }
 
     //public async Task<IActionResult> OnPostDeleteAsync()
