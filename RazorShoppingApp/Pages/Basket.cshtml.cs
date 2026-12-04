@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using RazorShoppingApp.Models;
-using RazorShoppingApp.Results;
 using RazorShoppingApp.Services;
 
 namespace RazorShoppingApp.Pages;
@@ -24,12 +23,13 @@ public class BasketModel(
     {
         var result = await orderService.CheckoutAsync();
 
+
         return result switch
         {
-            CheckoutSuccess => RedirectToPage("/Orders"),
-            InsufficientCredit credit => ShowError($"You need {credit.Required - credit.Available:N2} NOK more to complete this purchase."),
-            EmptyBasket => ShowError("Basket is empty"),
-            BasketNotFound => ShowError("Basket not found")
+            ResultCases.CheckoutSuccess => RedirectToPage("/Orders"),
+            ResultCases.InsufficientCredit credit => ShowError($"You need {credit.Required - credit.Available:N2} NOK more to complete this purchase."),
+            ResultCases.EmptyBasket => ShowError("Basket is empty"),
+            ResultCases.BasketNotFound => ShowError("Basket not found")
         };
     }
 
@@ -39,9 +39,9 @@ public class BasketModel(
 
         return result switch
         {
-            QuantityUpdated => RedirectToPage(),
-            InvalidQuantity error => ShowError($"{error.Quantity} is not a valid quantity. Must be atleast 1."),
-            BasketItemNotFound => ShowError("This item is no longer in your basket")
+            ResultCases.QuantityUpdated => RedirectToPage(),
+            ResultCases.InvalidQuantity error => ShowError($"{error.Quantity} is not a valid quantity. Must be atleast 1."),
+            ResultCases.BasketItemNotFound => ShowError("This item is no longer in your basket")
         };
     }
 
@@ -51,8 +51,8 @@ public class BasketModel(
 
         return result switch
         {
-            BasketItemDeleted => RedirectToPage(),
-            BasketItemNotFound => ShowError("This item is no longer in your baket")
+            ResultCases.BasketItemDeleted => RedirectToPage(),
+            ResultCases.BasketItemNotFound => ShowError("This item is no longer in your baket")
         };
     }
 

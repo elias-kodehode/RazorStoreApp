@@ -2,7 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using RazorShoppingApp.Data;
 using RazorShoppingApp.Models;
-using RazorShoppingApp.Results;
+using RazorShoppingApp.Results.Users;
 
 namespace RazorShoppingApp.Services;
 
@@ -28,12 +28,12 @@ public class UserManagementService(
             throw new UnauthorizedAccessException();
 
         if (currentUser.UserId == userId)
-            return new CannotModifySelf();
+            return new ResultCases.CannotModifySelf();
 
         var user = await userManager.FindByIdAsync(userId);
 
         if (user is null)
-            return new UserNotFound();
+            return new ResultCases.UserNotFound();
 
 
         var isAdmin = await userManager.IsInRoleAsync(user, Roles.Admin);
@@ -43,11 +43,11 @@ public class UserManagementService(
             : await userManager.AddToRoleAsync(user, Roles.Admin);
 
         if (!result.Succeeded)
-            return new RoleUpdateFailed(result.Errors);
+            return new ResultCases.RoleUpdateFailed(result.Errors);
 
         if (isAdmin)
-            return new UserDemoted();
+            return new ResultCases.UserDemoted();
 
-        return new UserPromoted();
+        return new ResultCases.UserPromoted();
     }
 }

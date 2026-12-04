@@ -1,5 +1,5 @@
 ﻿using RazorShoppingApp.Models;
-using RazorShoppingApp.Results;
+using RazorShoppingApp.Results.Orders;
 
 namespace RazorShoppingApp.Services;
 
@@ -14,16 +14,16 @@ public class OrderService(
 
         var basket = await basketService.GetBasketAsync();
 
-        if (basket is null) return new BasketNotFound();
+        if (basket is null) return new ResultCases.BasketNotFound();
 
-        if (basket.Items.Count == 0) return new EmptyBasket();
+        if (basket.Items.Count == 0) return new ResultCases.EmptyBasket();
 
         var user = await currentUser.GetUserAsync() ?? throw new InvalidOperationException("The authenticated user no longer exists.");
 
         var totalPrice = basket.CalculateTotal();
 
         if (user.Credit < totalPrice)
-            return new InsufficientCredit(totalPrice, user.Credit);
+            return new ResultCases.InsufficientCredit(totalPrice, user.Credit);
 
 
         List<OrderItem> items = [.. basket.Items.Select(item => new OrderItem
@@ -47,6 +47,6 @@ public class OrderService(
 
         await db.SaveChangesAsync();
 
-        return new CheckoutSuccess(order);
+        return new ResultCases.CheckoutSuccess(order);
     }
 }

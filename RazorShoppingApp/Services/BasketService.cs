@@ -1,6 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using RazorShoppingApp.Models;
-using RazorShoppingApp.Results;
+using RazorShoppingApp.Results.Basket;
 
 namespace RazorShoppingApp.Services;
 
@@ -54,12 +54,12 @@ public class BasketService(
     public async Task<AddProductResult> AddProductAsync(int productId, int quantity = 1)
     {
         if (quantity <= 0)
-            return new InvalidQuantity(quantity);
+            return new ResultCases.InvalidQuantity(quantity);
 
         var exists = await db.Products.AnyAsync(x => x.Id == productId);
 
         if (!exists)
-            return new ProductNotFound();
+            return new ResultCases.ProductNotFound();
 
         var basket = await GetOrCreateBasketAsync();
 
@@ -84,19 +84,19 @@ public class BasketService(
         RefreshExpiration(basket);
         await db.SaveChangesAsync();
 
-        return new ProductAdded();
+        return new ResultCases.ProductAdded();
     }
 
     public async Task<UpdateQuantityResult> UpdateQuantityAsync(int basketItemId, int quantity)
     {
         if (quantity <= 0)
-            return new InvalidQuantity(quantity);
+            return new ResultCases.InvalidQuantity(quantity);
 
 
         var basketItem = await GetBasketItemAsync(basketItemId);
 
         if (basketItem is null)
-            return new BasketItemNotFound();
+            return new ResultCases.BasketItemNotFound();
 
 
         basketItem.Quantity = quantity;
@@ -105,7 +105,7 @@ public class BasketService(
         RefreshExpiration(basketItem.Basket);
 
         await db.SaveChangesAsync();
-        return new QuantityUpdated();
+        return new ResultCases.QuantityUpdated();
     }
 
     private static void RefreshExpiration(Basket basket)
@@ -129,12 +129,12 @@ public class BasketService(
         var basketItem = await GetBasketItemAsync(basketItemId);
 
         if (basketItem is null)
-            return new BasketItemNotFound();
+            return new ResultCases.BasketItemNotFound();
 
         db.BasketItems.Remove(basketItem);
         await db.SaveChangesAsync();
 
-        return new BasketItemDeleted();
+        return new ResultCases.BasketItemDeleted();
     }
 
 }

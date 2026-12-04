@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using RazorShoppingApp.Data;
 using RazorShoppingApp.Models;
+using RazorShoppingApp.Results.Users;
 using RazorShoppingApp.Services;
 
 namespace RazorShoppingApp.Pages.Dashboard.Users;
@@ -51,8 +52,13 @@ public class ManageModel(
 
         if (user is null) return NotFound();
 
-        var result = await userManagement.ToggleRoleAsync(user.Id);
+        ToggleRoleResult result = await userManagement.ToggleRoleAsync(user.Id);
 
+
+        return result switch
+        {
+            ResultCases.UserPromoted => RedirectToPage(new { id })
+        };
 
         return RedirectToPage(new { id });
     }

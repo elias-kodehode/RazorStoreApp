@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using RazorShoppingApp.Models;
-using RazorShoppingApp.Results;
 using RazorShoppingApp.Services;
 
 namespace RazorShoppingApp.Pages;
@@ -37,9 +36,9 @@ public class IndexModel(
 
         return result switch
         {
-            ProductNotFound => ShowError("Product not found"),
-            ProductAdded => RedirectToPage(),
-            InvalidQuantity error => ShowError("Invalid Quantity: " + error.Quantity)
+            ResultCases.ProductNotFound => ShowError("Product not found"),
+            ResultCases.ProductAdded => RedirectToPage(),
+            ResultCases.InvalidQuantity error => ShowError("Invalid Quantity: " + error.Quantity)
         };
     }
 
