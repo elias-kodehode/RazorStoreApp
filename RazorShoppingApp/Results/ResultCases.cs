@@ -1,12 +1,20 @@
 ﻿using Microsoft.AspNetCore.Identity;
 using RazorShoppingApp.Models;
+using System.Numerics;
 
 
 public static class ResultCases
 {
+    //Generic
+    public sealed record InvalidAmount<T>(T Amount) where T : INumber<T>;
+    public sealed record IdentityOperationFailed(IEnumerable<IdentityError> Errors);
+
     public sealed record CheckoutSuccess(Order Order);
 
     public sealed record InsufficientCredit(decimal Required, decimal Available);
+    public sealed record CreditAdded(decimal Added, decimal TotalBalance);
+    public sealed record InvalidCreditAmount(decimal Amount);
+    //public sealed record CreditUpdateFailed(IEnumerable<IdentityError> Errors);
 
     public sealed record ProductAdded;
     public sealed record InvalidQuantity(int Quantity);
@@ -26,5 +34,5 @@ public static class ResultCases
     public sealed record CannotModifySelf;
     public sealed record UserPromoted;
     public sealed record UserDemoted;
-    public sealed record RoleUpdateFailed(IEnumerable<IdentityError> Errors);
+    //public sealed record RoleUpdateFailed(IEnumerable<IdentityError> Errors);
 }

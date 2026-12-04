@@ -13,6 +13,7 @@ public class UserManagementService(
 {
     public Task<List<Order>> GetOrdersByUserIdAsync(string userId)
     {
+        EnsureAdmin();
         return db
             .Orders
             .AsNoTracking()
@@ -21,11 +22,32 @@ public class UserManagementService(
     }
 
 
+
+    public async Task<AddCreditResult> AddCreditAsync(string userId, decimal amount)
+    {
+        EnsureAdmin();
+
+        if (amount <= 0)
+            return new ResultCases.InvalidCreditAmount(amount);
+
+        var user = await userManager.FindByIdAsync(userId);
+
+        if (user is null)
+            return new ResultCases.UserNotFound();
+
+
+        user.Credit += amount;
+        var result = await userManager.UpdateAsync(user);
+
+        if (!result.Succeeded)
+            return new ResultCases.IdentityOperationFailed(result.Errors);
+
+        return new ResultCases.CreditAdded(amount, user.Credit);
+    }
+
     public async Task<ToggleRoleResult> ToggleRoleAsync(string userId)
     {
-
-        if (!currentUser.IsInRole(Roles.Admin))
-            throw new UnauthorizedAccessException();
+        EnsureAdmin();
 
         if (currentUser.UserId == userId)
             return new ResultCases.CannotModifySelf();
@@ -43,11 +65,17 @@ public class UserManagementService(
             : await userManager.AddToRoleAsync(user, Roles.Admin);
 
         if (!result.Succeeded)
-            return new ResultCases.RoleUpdateFailed(result.Errors);
+            return new ResultCases.IdentityOperationFailed(result.Errors);
 
         if (isAdmin)
             return new ResultCases.UserDemoted();
 
         return new ResultCases.UserPromoted();
+    }
+
+    void EnsureAdmin()
+    {
+        if (!currentUser.IsInRole(Roles.Admin))
+            throw new UnauthorizedAccessException();
     }
 }

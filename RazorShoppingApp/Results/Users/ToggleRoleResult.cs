@@ -25,7 +25,7 @@
 ///         to prevent administrators from modifying their own role.
 ///     </item>
 ///     <item>
-///         <see cref="ResultCases.RoleUpdateFailed"/> — Identity failed to update
+///         <see cref="ResultCases.IdentityOperationFailed"/> — Identity failed to update
 ///         the user's role. Contains the underlying Identity errors.
 ///     </item>
 /// </list>
@@ -35,4 +35,4 @@ public readonly union ToggleRoleResult(
     ResultCases.UserDemoted,
     ResultCases.UserNotFound,
     ResultCases.CannotModifySelf,
-    ResultCases.RoleUpdateFailed);
+    ResultCases.IdentityOperationFailed);

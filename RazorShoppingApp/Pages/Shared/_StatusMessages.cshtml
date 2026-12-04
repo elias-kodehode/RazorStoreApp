@@ -1,0 +1,14 @@
+﻿@if (this.TempData["Error"] is string error)
+{
+    <div class="alert alert-danger" role="alert">
+        <i class="bi bi-exclamation-circle me-2"></i>
+        @error
+    </div>
+}
+@if (this.TempData["Success"] is string success)
+{
+    <div class="alert alert-success" role="alert">
+        <i class="bi bi-check-circle me-2"></i>
+        @success
+    </div>
+}
