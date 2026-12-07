@@ -1,3 +1,4 @@
+using Dapper;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -13,13 +14,29 @@ public class IndexModel(
     public List<Product> Products { get; set; } = [];
 
     public Task OnGetAsync() => LoadProductsAsync();
+    public OrderBy ProductOrderBy { get; private set; } = new Descending();
 
     private async Task LoadProductsAsync()
     {
-        this.Products = await db.Products.ToListAsync();
+        //this.Products = await db.Products.ToListAsync();
+        this.Products = [.. (await db
+            .Database
+            .GetDbConnection()
+            .QueryAsync<Product>($"""
+            SELECT Id, Name, Description, Price, ImageUrl 
+            FROM Products
+            WHERE Price > 500
+            ORDER BY Price {OrderBySql}
+            """))];
     }
 
 
+    public string OrderBySql => ProductOrderBy switch
+    {
+        None => "",
+        Ascending => "ASC",
+        Descending => "DESC"
+    };
     public async Task<IActionResult> OnGetProductDetailsAsync(int id)
     {
         var product = await db.Products.FindAsync(id);
@@ -51,5 +68,12 @@ public class IndexModel(
         this.TempData["Error"] = message;
         return RedirectToPage();
     }
+
+
+    private record None;
+    private record Ascending;
+    private record Descending;
+
+    public readonly union OrderBy(None, Ascending, Descending);
 }
 
