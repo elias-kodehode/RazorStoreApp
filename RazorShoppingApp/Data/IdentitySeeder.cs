@@ -52,8 +52,6 @@ public static class IdentitySeeder
 
     private static void EnsureSucceeded(IdentityResult result)
     {
-        if (!result.Succeeded)
-            throw new InvalidOperationException(
-                string.Join(", ", result.Errors.Select(x => x.Description)));
+        result.EnsureSucceeded();
     }
 }

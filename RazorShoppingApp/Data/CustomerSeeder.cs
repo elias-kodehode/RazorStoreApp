@@ -23,17 +23,10 @@ public static class CustomerSeeder
         foreach (var customer in customers)
         {
             var createResult = await userManager.CreateAsync(customer, "Testing123!");
+            createResult.EnsureSucceeded();
 
-            if (!createResult.Succeeded)
-            {
-                throw new();
-            }
             var roleResult = await userManager.AddToRoleAsync(customer, Roles.Customer);
-
-            if (!roleResult.Succeeded)
-            {
-                throw new();
-            }
+            roleResult.EnsureSucceeded();
         }
     }
 }

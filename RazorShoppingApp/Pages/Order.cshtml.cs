@@ -20,7 +20,7 @@ public class OrderModel(
             .AsNoTracking()
             .Include(order => order.Items)
             .ThenInclude(item => item.Product)
-            .Include(order => order.User)
+            //.Include(order => order.User)
             .FirstOrDefaultAsync(order => order.Id == id && order.UserId == currentUser.UserId);
 
         if (order == null)

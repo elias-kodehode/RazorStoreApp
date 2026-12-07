@@ -1,5 +1,4 @@
 ﻿@page "/Dashboard/Users/{id}"
-@using System.Globalization
 @model RazorShoppingApp.Pages.Dashboard.Users.ManageModel
 
 <div class="d-flex align-items-center gap-3 mb-4">
@@ -49,7 +48,7 @@
 
         <p class="text-muted mb-1">Current Balance</p>
         <p class="text-success fs-2 fw-bold">
-            @Model.AppUser.Credit.ToNok()) NOK
+            @Model.AppUser.Credit.ToNok())
         </p>
     </div>
     <div class="card-footer p-4">
@@ -98,7 +97,7 @@
                 <div class="bg-body-tertiary rounded p-3">
                     <p class="text-muted mb-1">Lifetime Spending</p>
                     <p class="fs-3 fw-bold mb-0">
-                        @Model.Orders.Sum(x => x.CalculateTotal()).ToNok()) NOK
+                        @Model.Orders.Sum(x => x.CalculateTotal()).ToNok())
                     </p>
                 </div>
             </div>
@@ -122,7 +121,7 @@
                                 <td>#@order.Id</td>
                                 <td>@order.CreatedAt.ToString("dd.MM.yyyy")</td>
                                 <td class="text-end fw-semibold">
-                                    @order.CalculateTotal().ToNok()) NOK
+                                    @order.CalculateTotal().ToNok())
                                 </td>
 
                                 <td class="text-end">
