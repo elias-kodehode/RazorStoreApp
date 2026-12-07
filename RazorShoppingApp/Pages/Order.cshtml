@@ -1,16 +1,32 @@
 ﻿@page "/Order/{id:int}"
 @model RazorShoppingApp.Pages.OrderModel
 
-<a class="btn btn-outline-primary" asp-page="/Orders">
-    <i class="bi bi-arrow-left"></i>
-</a>
-<h1>Order ID: @this.Model.Order.Id</h1>
+<div class="d-flex align-items-center gap-3 mb-4">
+    <a asp-page="/Orders" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i>
+    </a>
 
-<h3>Products</h3>
+    <div>
+        <h2 class="mb-0">
+            Order #@Model.Order.Id
+        </h2>
 
-<ul>
-    @foreach(var item in this.Model.Order.Items)
-    {
-        <li>@item.ProductName</li>
-    }
-</ul>
+        <p class="text-body-secondary mb-0">
+            Placed on @Model.Order.CreatedAt.ToString("dd.MM.yyyy HH:mm") UTC
+        </p>
+    </div>
+
+    <span class="badge text-bg-success ms-auto">
+        <i class="bi bi-check-circle me-1"></i>
+        Completed
+    </span>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <partial name="_OrderItems" model="Model.Order.Items" />
+    </div>
+    <div class="col-lg-4">
+        <partial name="_OrderSummary" model="Model.Order"/>
+    </div>
+</div>

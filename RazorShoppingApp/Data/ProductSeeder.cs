@@ -1,7 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using RazorShoppingApp.Models;
 
-namespace RazorShoppingApp;
+namespace RazorShoppingApp.Data;
 
 public static class ProductSeeder
 {

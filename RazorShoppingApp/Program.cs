@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.UI.Services;
 using Microsoft.EntityFrameworkCore;
-using RazorShoppingApp;
 using RazorShoppingApp.Data;
 using RazorShoppingApp.Services;
 
@@ -15,10 +14,13 @@ if (app.Environment.IsDevelopment())
     app.UseMigrationsEndPoint();
 
     using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     await IdentitySeeder.SeedAsync(scope.ServiceProvider);
     await ProductSeeder.SeedAsync(
-        scope.ServiceProvider.GetRequiredService<AppDbContext>(),
+        db,
         scope.ServiceProvider.GetRequiredService<IHttpClientFactory>().CreateClient("Api"));
+    await CustomerSeeder.SeedAsync(scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>());
+    await OrderSeeder.SeedAsync(db);
 }
 else
 {

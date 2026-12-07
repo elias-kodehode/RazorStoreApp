@@ -1,8 +1,7 @@
 ﻿using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using RazorShoppingApp.Data;
 
-namespace RazorShoppingApp;
+namespace RazorShoppingApp.Data;
 
 public static class IdentitySeeder
 {

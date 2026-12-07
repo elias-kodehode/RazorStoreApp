@@ -17,7 +17,10 @@ public class OrderModel(
     {
         var order = await db
             .Orders
+            .AsNoTracking()
             .Include(order => order.Items)
+            .ThenInclude(item => item.Product)
+            .Include(order => order.User)
             .FirstOrDefaultAsync(order => order.Id == id && order.UserId == currentUser.UserId);
 
         if (order == null)

@@ -96,8 +96,13 @@ else
                     </div>
 
                     <div class="d-flex justify-content-between mb-3">
+                        <span class="text-body-secondary">Available credit</span>
+                        <span>@Model.AvailableCredit.ToNok()</span>
+                    </div>
+
+                    <div class="d-flex justify-content-between mb-3">
                         <span class="text-body-secondary">Subtotal</span>
-                        <span>@Model.Basket.CalculateTotal().ToNok()</span>
+                        <span>@Model.Total.ToNok()</span>
                     </div>
                     <hr />
                     <div class="d-flex justify-content-between align-items-center mb-4">
@@ -105,8 +110,24 @@ else
                         <span class="fs-4 fw-bold">@Model.Basket.CalculateTotal().ToNok()</span>
                     </div>
 
+                    <div class="d-flex justify-content-between mb-3">
+                        <span class="text-body-secondary">Remaining credit</span>
+
+                        <span class="fw-semibold @(Model.CanPurchase ? "text-success" : "text-danger")">
+                            @Model.RemainingCredit.ToNok()
+                        </span>
+                    </div>
+
+
+                    @if (!Model.CanPurchase)
+                    {
+                        <div class="alert alert-warning small" role="alert">
+                            <i class="bi bi-exclamation-triangle me-1"></i>
+                            You need @((-Model.RemainingCredit).ToNok()) more to complete this purchase
+                        </div>
+                    }
                     <form method="post" asp-page-handler="Purchase" onsubmit="return confirm('Complete this purchase?');">
-                        <button class="btn btn-primary btn-lg w-100">
+                        <button class="btn btn-primary btn-lg w-100" disabled="@(!Model.CanPurchase)">
                             <i class="bi bi-bag-check me-2"></i>
                             Checkout</button>
                     </form>

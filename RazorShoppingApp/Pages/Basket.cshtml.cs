@@ -7,12 +7,25 @@ namespace RazorShoppingApp.Pages;
 
 public class BasketModel(
     BasketService basketService,
-    OrderService orderService) : PageModel
+    OrderService orderService,
+    ICurrentUser currentUser) : PageModel
 {
     public Basket? Basket { get; set; } = null;
+    public decimal AvailableCredit { get; private set; }
+    public decimal Total => Basket?.CalculateTotal() ?? 0m;
+    public decimal RemainingCredit => AvailableCredit - Total;
+
+    public bool CanPurchase => Basket?.Items.Count > 0 && AvailableCredit >= Total;
 
     public async Task<IActionResult> OnGetAsync()
     {
+        var user = await currentUser.GetUserAsync();
+
+        if (user is null)
+            return Challenge();
+
+        this.AvailableCredit = user.Credit;
+
         this.Basket = await basketService.GetBasketAsync();
 
         return Page();

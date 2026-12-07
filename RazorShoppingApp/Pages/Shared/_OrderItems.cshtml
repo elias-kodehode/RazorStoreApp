@@ -1,0 +1,42 @@
+﻿@using RazorShoppingApp.Models
+@model IEnumerable<OrderItem>
+
+
+<div class="card shadow-sm rounded-4">
+    <div class="card-body p-4">
+        <h5 class="card-title">Order Items</h5>
+        <hr />
+
+        @foreach (var item in Model)
+        {
+            <div class="basket-item d-flex flex-wrap flex-sm-nowrap align-items-center gap-3 py-3">
+                <div class="basket-image bg-body-tertiary rounded-3">
+                    <img src="@(string.IsNullOrWhiteSpace(item.Product?.ImageUrl)
+                         ? Url.Content("~/icon.png")
+                         : item.Product.ImageUrl)"
+                         alt="@item.ProductName" />
+                </div>
+                <div class="flex-grow-1">
+                    <h6 class="fw-semibold mb-1">
+                        @item.ProductName
+                    </h6>
+
+                    <p class="text-body-secondary small mb-1">
+                        @item.UnitPrice.ToNok() / item
+                    </p>
+
+                    <p class="text-body-secondary small mb-0">
+                        Quantity: @item.Quantity
+                    </p>
+                </div>
+
+                <div class="text-end">
+                    <p class="fw-bold mb-0 text-nowrap">
+                        @((item.UnitPrice * item.Quantity).ToNok())
+                    </p>
+                </div>
+
+            </div>
+        }
+    </div>
+</div>
