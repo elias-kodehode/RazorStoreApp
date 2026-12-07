@@ -32,6 +32,9 @@ public class IndexModel(
 
     public async Task<IActionResult> OnPostAddToBasketAsync(int productId)
     {
+        if (!User.Identity?.IsAuthenticated ?? true)
+            return Challenge();
+
         var result = await basketService.AddProductAsync(productId);
 
         return result switch

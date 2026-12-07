@@ -1,62 +1,123 @@
 ﻿@page
 @model RazorShoppingApp.Pages.BasketModel
+
 @{
     ViewData["Title"] = "Basket";
+    var itemCount = Model.Basket?.Items.Sum(item => item.Quantity) ?? 0;
 }
 
-<h1>Basket</h1>
+<div class="d-flex align-items-center gap-3 mb-4">
+    <a asp-page="/Index" class="btn btn-outline-secondary" aria-label="Continue shopping">
+        <i class="bi bi-arrow-left"></i>
+    </a>
 
-@if(TempData["Error"] is string error)
+    <div>
+        <h2 class="mb-0">Shopping Basket</h2>
+        <p class="text-body-secondary mb-0">
+            @itemCount items in your basket
+        </p>
+    </div>
+</div>
+
+
+@if(Model.Basket is null || Model.Basket.Items.Count == 0)
 {
-    <div class="alert alert-danger" role="alert">
-        <i class="bi bi-exclamation-circle me-2"></i>
-        @error
+    <div class="card shadow-sm rounded-4">
+        <div class="card-body text-center p-5">
+            <i class="bi bi-basket display-1 text-body-secondary"></i>
+            <h3 class="mt-4">Your basket is empty</h3>
+            <a asp-page="/Index" class="btn btn-primary">
+                <i class="bi bi-shop me-2"></i>
+                Browse products
+            </a>
+        </div>
     </div>
 }
-
-<table class="table table-sm align-middle w-auto">
-    <thead>
-        <tr>
-            <th>Product</th>
-            <th>Quantity</th>
-            <th></th>
-            <th></th>
-            <th></th>
-        </tr>
-    </thead>
-    <tbody>
-        @if (this.Model.Basket is not null)
-        {
-            @foreach (var basketItem in this.Model.Basket.Items)
-            {
-                <tr>
-                    <td>@basketItem.Product.Name</td>
-                    <td>
-                        <form method="post" class="d-flex align-items-center gap-2"  asp-page-handler="UpdateQuantity">
-                            <input type="number" class="form-control form-control-sm" name="quantity" value="@basketItem.Quantity" min="1"/>
-                            <input type="hidden" name="basketItemId" value="@basketItem.Id"/>
-                            <button type="submit" class="btn btn-primary btn-sm">Update</button>
-                        </form>
-                    </td>
-                    <td>
-                        <form method="post" asp-page-handler="DeleteBasketItem" asp-route-id="@basketItem.Id">
-                            <button type="submit" class="btn btn-danger btn-sm">Remove All</button>
-                        </form>
-                    </td>
-                </tr>
-            }
-        }
-
-    </tbody>
-</table>
-
-
-<p>Price: @Model.Basket?.CalculateTotal()</p>
-
-@if(this.Model.Basket?.Items.Count > 0)
+else
 {
-    <form method="post" asp-page-handler="Purchase" onsubmit="return confirm('Are you sure?');">
-        <button type="submit" class="btn btn-primary">Purchase</button>
-    </form>
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card shadow-sm rounded-4">
+                <div class="card-body p-4">
+                    <h5 class="card-title">Your Items</h5>
+                    <hr />
+                    
+                    @foreach(var item in Model.Basket.Items)
+                    {
+                        <div class="basket-item d-flex flex-wrap flex-sm-nowrap align-items-center gap-3 py-3">
+                            <div class="basket-image bg-body-tertiary rounded-3">
+                                <img src="@(string.IsNullOrWhiteSpace(item.Product.ImageUrl)
+                                    ? Url.Content("~/icon.png") : item.Product.ImageUrl)" alt="@item.Product.Name"/>
+                            </div>
 
+                            <div class="flex-grow-1">
+                                <h6 class="fw-semibold mb-1">
+                                    @item.Product.Name
+                                </h6>
+                                <p class="text-body-secondary small mb-3">
+                                    @item.Product.Price.ToNok() / item
+                                </p>
+                                <div class="d-flex align-items-center gap-2 flex-wrap">
+                                    <form method="post" asp-page-handler="UpdateQuantity" class="d-flex align-items-center gap-2">
+                                        <input type="hidden" name="basketItemId" value="@item.Id"/>
+                                        <input 
+                                            type="number"
+                                            name="quantity" value="@item.Quantity" min="1" aria-label="Quantity" 
+                                            class="form-control form-control-sm basket-quantity"/>
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary">Update</button>
+                                    </form>
+
+                                    <form method="post" asp-page-handler="DeleteBasketItem" asp-route-id="@item.Id">
+                                        <button class="btn btn-sm btn-outline-danger" title="Remove item" aria-label="Remove item">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                            <div class="text-sm-end">
+                                <p class="fw-bold mb-0 text-nowrap">
+                                    @((item.Product.Price * item.Quantity).ToNok())
+                                </p>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card shadow-sm rounded-4">
+                <div class="card-body p-4">
+                    <h5 class="card-title">Summary</h5>
+                    <hr />
+
+                    <div class="d-flex justify-content-between mb-3">
+                        <span class="text-body-secondary">Items</span>
+                        <span>@itemCount</span>
+                    </div>
+
+                    <div class="d-flex justify-content-between mb-3">
+                        <span class="text-body-secondary">Subtotal</span>
+                        <span>@Model.Basket.CalculateTotal().ToNok()</span>
+                    </div>
+                    <hr />
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <span class="fw-semibold">Total</span>
+                        <span class="fs-4 fw-bold">@Model.Basket.CalculateTotal().ToNok()</span>
+                    </div>
+
+                    <form method="post" asp-page-handler="Purchase" onsubmit="return confirm('Complete this purchase?');">
+                        <button class="btn btn-primary btn-lg w-100">
+                            <i class="bi bi-bag-check me-2"></i>
+                            Checkout</button>
+                    </form>
+
+                    <a class="btn btn-link text-body-secondary text-decoration-none w-100 mt-2"
+                    asp-page="/Index">
+                        Continue shopping
+                    </a>
+                </div>
+            </div>
+
+        </div>
+    </div>
 }

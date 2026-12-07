@@ -49,7 +49,7 @@
 
         <p class="text-muted mb-1">Current Balance</p>
         <p class="text-success fs-2 fw-bold">
-            @Model.AppUser.Credit.ToString("N2", CultureInfo.GetCultureInfo("nb-NO")) NOK
+            @Model.AppUser.Credit.ToNok()) NOK
         </p>
     </div>
     <div class="card-footer p-4">
@@ -98,7 +98,7 @@
                 <div class="bg-body-tertiary rounded p-3">
                     <p class="text-muted mb-1">Lifetime Spending</p>
                     <p class="fs-3 fw-bold mb-0">
-                        @Model.Orders.Sum(x => x.CalculateTotal()).ToString("N2", CultureInfo.GetCultureInfo("nb-NO")) NOK
+                        @Model.Orders.Sum(x => x.CalculateTotal()).ToNok()) NOK
                     </p>
                 </div>
             </div>
@@ -122,7 +122,7 @@
                                 <td>#@order.Id</td>
                                 <td>@order.CreatedAt.ToString("dd.MM.yyyy")</td>
                                 <td class="text-end fw-semibold">
-                                    @order.CalculateTotal().ToString("N2", CultureInfo.GetCultureInfo("nb-NO")) NOK
+                                    @order.CalculateTotal().ToNok()) NOK
                                 </td>
 
                                 <td class="text-end">

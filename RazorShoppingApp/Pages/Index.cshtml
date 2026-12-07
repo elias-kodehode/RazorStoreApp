@@ -1,4 +1,5 @@
 ﻿@page
+@using System.Globalization
 @using Microsoft.AspNetCore.Authorization
 @attribute [Authorize]
 @model IndexModel
@@ -7,40 +8,55 @@
 }
 
 
+<div class="bg-body-tertiary rounded-4 border p-4 p-md5 mb-4">
+    <h1 class="display-6 fw-bold">Products</h1>
+    <div class="text-body-secondary small">
+        <i class="bi bi-box-seam me-2"></i>
+        @Model.Products.Count Products available
+    </div>
+</div>
 
-<div class="container">
-    <div class="row row-cols-1 row-cols-sm-2 row-cols-md-4 g-4">
-        @foreach(var p in Model.Products)
-        {
-            <div class="col">
-                <div class="card h-100">
-                    <img src="~/icon.png" class="card-img-top"/>
-                    <div class="card-body">
-                        <h5 class="card-title">@p.Name</h5>
-                        <p class="card-text">@p.Description</p>
-                        <p class="card-text">@p.Price.ToString("C")</p>
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0">All products</h4>
+</div>
 
-                        <div class="d-flex gap-2 flex-nowrap">
-                            <button
-                                type="button"
-                                class="btn btn-primary flex-fill text-nowrap btn-sm"
-                                onclick="showProduct(@p.Id)">
-                                View Product
+<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xl-4 g-4">
+    @foreach(var p in Model.Products)
+    {
+        <div class="col">
+            <div class="card product-card h-100 shadow-sm rounded-4 overflow-hidden">
+                <div class="product-image bg-body-tertiary">
+                    <img src="@(string.IsNullOrWhiteSpace(p.ImageUrl) ? Url.Content("~/icon.png") : p.ImageUrl)"loading="lazy" alt="@p.Name"/>
+                </div>
+                <div class="card-body p-4 d-flex flex-column">
+                    <h5 class="card-title fw-semibold">@p.Name</h5>
+                    <p class="product-description text-body-secondary small">
+                        @p.Description
+                    </p>
+                    <div class="mt-auto">
+                        <p class="fs-4 fw-bold mb-3">
+                            @p.Price.ToNok()
+                        </p>
+
+                        <form method="post" asp-page-handler="AddToBasket">
+                            <input type="hidden" name="productId" value="@p.Id"/>
+                            <button class="btn btn-primary w-100">
+                                <i class="bi bi-cart-plus me-2"></i>
+                                Add to basket
                             </button>
-                            <form method="post" asp-page-handler="AddToBasket">
-                                <input type="hidden" name="productId" value="@p.Id"/>
-                                <button
-                                    type="submit"
-                                    class="btn btn-outline-success flex-fill text-nowrap btn-sm">
-                                    Add To Basket
-                                </button>
-                            </form>
-                        </div>
+                        </form>
+                        <button 
+                            type="button" 
+                            class="btn btn-link text-body-secondary" 
+                            onclick="showProduct(@p.Id)">
+                            View details
+                            <i class="bi bi-arrow-right ms-1"></i>
+                        </button>
                     </div>
                 </div>
-            </div>  
-        }
-    </div>
+            </div>
+        </div>
+    }
 </div>
 
 

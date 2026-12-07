@@ -56,20 +56,6 @@ public class BasketModel(
         };
     }
 
-    public async Task<IActionResult> OnPostPlaceOrder()
-    {
-        var basket = await basketService.GetBasketAsync();
-
-        if (basket is null)
-        {
-            return RedirectToPage();
-        }
-
-
-
-        return RedirectToPage();
-    }
-
     private RedirectToPageResult ShowError(string message)
     {
         TempData["Error"] = message;

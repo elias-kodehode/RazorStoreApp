@@ -16,6 +16,9 @@ if (app.Environment.IsDevelopment())
 
     using var scope = app.Services.CreateScope();
     await IdentitySeeder.SeedAsync(scope.ServiceProvider);
+    await ProductSeeder.SeedAsync(
+        scope.ServiceProvider.GetRequiredService<AppDbContext>(),
+        scope.ServiceProvider.GetRequiredService<IHttpClientFactory>().CreateClient("Api"));
 }
 else
 {
@@ -49,6 +52,10 @@ static class DependencyInjection
 
         builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlServer(connectionString));
 
+        builder.Services.AddHttpClient("Api", x =>
+        {
+            x.BaseAddress = new("https://dummyjson.com/");
+        });
 
         builder.Services
             .AddIdentity<ApplicationUser, IdentityRole>()
