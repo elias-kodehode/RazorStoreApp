@@ -1,7 +1,7 @@
-using Dapper;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.EntityFrameworkCore;
+using RazorShoppingApp.Common;
+using RazorShoppingApp.Data.Repositories;
 using RazorShoppingApp.Models;
 using RazorShoppingApp.Services;
 
@@ -9,34 +9,49 @@ namespace RazorShoppingApp.Pages;
 
 public class IndexModel(
     AppDbContext db,
-    BasketService basketService) : PageModel
+    BasketService basketService,
+    ProductRepository productRepository) : PageModel
 {
-    public List<Product> Products { get; set; } = [];
+    public PagedResult<Product> Products { get; set; } = default!;
+
+
+    [BindProperty(SupportsGet = true)]
+    public string? Search { get; set; } = null;
+
+
+    [BindProperty(SupportsGet = true)]
+    public decimal? MinPrice { get; set; } = null;
+
+
+    [BindProperty(SupportsGet = true)]
+    public decimal? MaxPrice { get; set; } = null;
+
+
+    [BindProperty(SupportsGet = true)]
+    public OrderBy OrderBy { get; set; } = OrderBy.None;
+
+
+    [BindProperty(SupportsGet = true)]
+    public int PageNumber { get; set; } = 1;
+
 
     public Task OnGetAsync() => LoadProductsAsync();
-    public OrderBy ProductOrderBy { get; private set; } = new Descending();
+
 
     private async Task LoadProductsAsync()
     {
-        //this.Products = await db.Products.ToListAsync();
-        this.Products = [.. (await db
-            .Database
-            .GetDbConnection()
-            .QueryAsync<Product>($"""
-            SELECT Id, Name, Description, Price, ImageUrl 
-            FROM Products
-            WHERE Price > 500
-            ORDER BY Price {OrderBySql}
-            """))];
+        PageNumber = Math.Max(1, PageNumber);
+
+        this.Products = await productRepository.SearchProductsAsync(
+            searchTerm: Search,
+            minPrice: MinPrice,
+            maxPrice: MaxPrice,
+            orderBy: OrderBy,
+            page: PageNumber);
+
     }
 
 
-    public string OrderBySql => ProductOrderBy switch
-    {
-        None => "",
-        Ascending => "ASC",
-        Descending => "DESC"
-    };
     public async Task<IActionResult> OnGetProductDetailsAsync(int id)
     {
         var product = await db.Products.FindAsync(id);
@@ -70,10 +85,10 @@ public class IndexModel(
     }
 
 
-    private record None;
-    private record Ascending;
-    private record Descending;
+    //private record None;
+    //private record Ascending;
+    //private record Descending;
 
-    public readonly union OrderBy(None, Ascending, Descending);
+    //public readonly union OrderBy(None, Ascending, Descending);
 }
 

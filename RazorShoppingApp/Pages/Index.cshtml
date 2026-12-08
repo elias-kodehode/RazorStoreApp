@@ -10,11 +10,11 @@
 
  
 
-<div class="bg-body-tertiary rounded-4 border p-4 p-md5 mb-4">
+<div class="bg-body-tertiary rounded-4 border p-4 p-md-5 mb-4">
     <h1 class="display-6 fw-bold">Products</h1>
     <div class="text-body-secondary small">
         <i class="bi bi-box-seam me-2"></i>
-        @Model.Products.Count Products available
+        @Model.Products.TotalCount Products available
     </div>
 </div>
 
@@ -23,9 +23,28 @@
 </div>
 
 
-<p>Ordering: @Model.test</p>
+
+<form method="get" class="mb-4">
+    <div class="input-group">
+        <span class="input-group-text">
+            <i class="bi bi-search"></i>
+        </span>
+
+        <input
+            asp-for="Search"
+            type="search"
+            placeholder="Search products..."
+            aria-label="Search Products"
+            class="form-control" />
+        <button class="btn btn-primary">
+            Search
+        </button>
+    </div>
+</form>
+
 <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xl-4 g-4">
-    @foreach(var p in Model.Products)
+
+    @foreach(var p in Model.Products.Items)
     {
         <div class="col">
             <div class="card product-card h-100 shadow-sm rounded-4 overflow-hidden">
@@ -63,6 +82,72 @@
     }
 </div>
 
+@if(Model.Products.TotalPages > 1)
+{
+    <nav aria-label="Product pagination" class="mt-4">
+        <ul class="pagination justify-content-center">
+            @if (Model.Products.HasPreviousPage)
+            {
+                <li class="page-item">
+                    <a class="page-link"
+                       asp-page="/Index"
+                       asp-route-pageNumber="@(Model.PageNumber - 1)"
+                       asp-route-search="@Model.Search"
+                       asp-route-minPrice="@Model.MinPrice"
+                       asp-route-maxPrice="@Model.MaxPrice"
+                       asp-route-orderBy="@Model.OrderBy">
+                        Previous</a>
+                </li>
+            }
+            else
+            {
+                <li class="page-item disabled">
+                    <span class="page-link">Previous</span>
+                </li>
+            }
+
+            @for(int i = 1; i <= Model.Products.TotalPages; i++)
+            {
+                <li class="page-item @(i == Model.PageNumber ? "active": "")">
+                    <a 
+                        class="page-link"
+                        asp-page="/Index"
+                        asp-route-pageNumber="@i"
+                        asp-route-search="@Model.Search"
+                        asp-route-minPrice="@Model.MinPrice"
+                        asp-route-maxPrice="@Model.MaxPrice"
+                        asp-route-orderBy="@Model.OrderBy"
+                        aria-current="@(i == Model.PageNumber ? "page" : null)"    
+                    >
+                        @i
+                    </a>
+                </li>
+            }
+
+            @if (Model.Products.HasNextPage)
+            {
+                <li class="page-item">
+                    <a class="page-link"
+                       asp-page="/Index"
+                       asp-route-pageNumber="@(Model.PageNumber + 1)"
+                       asp-route-search="@Model.Search"
+                       asp-route-minPrice="@Model.MinPrice"
+                       asp-route-maxPrice="@Model.MaxPrice"
+                       asp-route-orderBy="@Model.OrderBy">
+                        Next
+                    </a>
+                </li>
+            }
+            else
+            {
+                <li class="page-item disabled">
+                    <span class="page-link">Next</span>
+                </li>
+            }
+
+        </ul>
+    </nav>
+}
 
 
 

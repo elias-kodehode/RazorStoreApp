@@ -1,0 +1,92 @@
+﻿using Dapper;
+using Microsoft.EntityFrameworkCore;
+using RazorShoppingApp.Common;
+using RazorShoppingApp.Models;
+using System.Data.Common;
+
+namespace RazorShoppingApp.Data.Repositories;
+
+public class ProductRepository(AppDbContext db)
+{
+    private DbConnection Connection => db.Database.GetDbConnection();
+
+    public async Task<List<Product>> GetAllProductsAsync()
+    {
+        const string sql = """SELECT Id, Name, Description, Price, ImageUrl FROM Products""";
+
+        var products = await
+            Connection
+            .QueryAsync<Product>(sql);
+
+        return [.. products];
+    }
+
+    public async Task<Product?> GetProductByIdAsync(int id)
+    {
+
+        const string sql = """
+            SELECT Id, Name, Description, Price, ImageUrl 
+            FROM Products
+            WHERE Id = @Id
+            """;
+        return await Connection.QuerySingleOrDefaultAsync<Product>(sql, new { Id = id });
+    }
+
+    public async Task<PagedResult<Product>> SearchProductsAsync(
+        string? searchTerm = null,
+        decimal? minPrice = null,
+        decimal? maxPrice = null,
+        OrderBy orderBy = OrderBy.None,
+        int page = 1,
+        int pageSize = 12)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(page);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(pageSize);
+
+        string orderByClause = orderBy switch
+        {
+            OrderBy.Ascending => "Order By Price ASC, Id ASC",
+            OrderBy.Descending => "Order By Price DESC, Id Asc",
+            OrderBy.None => "Order By Id",
+            _ => throw new ArgumentOutOfRangeException(nameof(orderBy))
+        };
+
+        const string whereClause = """
+            WHERE 
+                (Name LIKE @SearchTerm OR Description LIKE @SearchTerm)
+                AND (@MinPrice IS NULL  OR Price >= @MinPrice)
+                AND (@MaxPrice IS NULL OR Price <= @MaxPrice)
+            """;
+
+        string sql = $"""
+            SELECT Id, Name, Description, Price, ImageUrl
+            FROM Products
+                {whereClause}
+                {orderByClause}
+            OFFSET @Offset ROWS
+            FETCH NEXT @PageSize ROWS ONLY
+            SELECT COUNT(*)
+            FROM Products
+            {whereClause}
+            """;
+
+
+        using var result = await Connection.QueryMultipleAsync(sql, new
+        {
+            SearchTerm = $"%{searchTerm?.Trim()}%",
+            MinPrice = minPrice,
+            MaxPrice = maxPrice,
+            Offset = (page - 1L) * pageSize,
+            PageSize = pageSize
+        });
+
+
+
+        List<Product> products = [.. await result.ReadAsync<Product>()];
+
+        int totalCount = await result.ReadSingleAsync<int>();
+
+        return new(products, totalCount, page, pageSize);
+    }
+
+}
