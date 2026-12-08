@@ -34,6 +34,7 @@ public class IndexModel(
     [BindProperty(SupportsGet = true)]
     public int PageNumber { get; set; } = 1;
 
+    public int TotalProductCount { get; private set; }
 
     public Task OnGetAsync() => LoadProductsAsync();
 
@@ -42,6 +43,7 @@ public class IndexModel(
     {
         PageNumber = Math.Max(1, PageNumber);
 
+        this.TotalProductCount = await productRepository.GetTotalProductCountAsync();
         this.Products = await productRepository.SearchProductsAsync(
             searchTerm: Search,
             minPrice: MinPrice,
@@ -84,11 +86,5 @@ public class IndexModel(
         return RedirectToPage();
     }
 
-
-    //private record None;
-    //private record Ascending;
-    //private record Descending;
-
-    //public readonly union OrderBy(None, Ascending, Descending);
 }
 

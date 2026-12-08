@@ -89,4 +89,10 @@ public class ProductRepository(AppDbContext db)
         return new(products, totalCount, page, pageSize);
     }
 
+    public async Task<int> GetTotalProductCountAsync()
+    {
+        const string sql = "SELECT COUNT (*) FROM Products";
+        return await Connection.QuerySingleAsync<int>(sql);
+    }
+
 }

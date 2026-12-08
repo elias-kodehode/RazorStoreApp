@@ -1,5 +1,4 @@
 ﻿@page
-@using System.Globalization
 @using Microsoft.AspNetCore.Authorization
 @attribute [Authorize]
 @model IndexModel
@@ -14,7 +13,7 @@
     <h1 class="display-6 fw-bold">Products</h1>
     <div class="text-body-secondary small">
         <i class="bi bi-box-seam me-2"></i>
-        @Model.Products.TotalCount Products available
+        @Model.TotalProductCount Products available
     </div>
 </div>
 
@@ -36,51 +35,127 @@
             placeholder="Search products..."
             aria-label="Search Products"
             class="form-control" />
+
+
         <button class="btn btn-primary">
             Search
         </button>
     </div>
+
+    <div class="row g-3 mt-1">
+
+        <div class="col-md-3">
+            <label asp-for="MinPrice" class="form-label">Min price</label>
+            <div class="input-group">
+                <input 
+                    name="MinPrice"
+                    id="MinPrice"
+                    value="@Model.MinPrice?.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    placeholder="0" 
+                    class="form-control" />
+                <span class="input-group-text">kr</span>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <label asp-for="MaxPrice" class="form-label">Max price</label>
+            <div class="input-group">
+                <input
+                    name="MaxPrice"
+                    id="MaxPrice"
+                    value="@Model.MaxPrice?.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                    type="number" 
+                    min="0"
+                    step="0.01"
+                    placeholder="any"
+                    class="form-control" />
+                <span class="input-group-text">kr</span>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <label asp-for="OrderBy" class="form-label">Sort by</label>
+            <select asp-for="OrderBy" onchange="this.form.requestSubmit()" class="form-select">
+                <option value="None">Default</option>
+                <option value="Ascending">Price: Low to high</option>
+                <option value="Descending">Price: High to low</option>
+            </select>
+        </div>
+
+        <div class="d-flex justify-content-end gap-2 mt-3">
+            <a asp-page="/Index" class="btn btn-outline-secondary">
+                Reset filters
+            </a>
+
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-funnel me-1"></i>
+                Apply filters
+            </button>
+        </div>
+    </div>
 </form>
 
-<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xl-4 g-4">
 
-    @foreach(var p in Model.Products.Items)
+    @if (Model.Products.TotalCount == 0)
     {
-        <div class="col">
-            <div class="card product-card h-100 shadow-sm rounded-4 overflow-hidden">
-                <div class="product-image bg-body-tertiary">
-                    <img src="@(string.IsNullOrWhiteSpace(p.ImageUrl) ? Url.Content("~/icon.png") : p.ImageUrl)"loading="lazy" alt="@p.Name"/>
-                </div>
-                <div class="card-body p-4 d-flex flex-column">
-                    <h5 class="card-title fw-semibold">@p.Name</h5>
-                    <p class="product-description text-body-secondary small">
-                        @p.Description
-                    </p>
-                    <div class="mt-auto">
-                        <p class="fs-4 fw-bold mb-3">
-                            @p.Price.ToNok()
-                        </p>
-
-                        <form method="post" asp-page-handler="AddToBasket">
-                            <input type="hidden" name="productId" value="@p.Id"/>
-                            <button class="btn btn-primary w-100">
-                                <i class="bi bi-cart-plus me-2"></i>
-                                Add to basket
-                            </button>
-                        </form>
-                        <button 
-                            type="button" 
-                            class="btn btn-link text-body-secondary" 
-                            onclick="showProduct(@p.Id)">
-                            View details
-                            <i class="bi bi-arrow-right ms-1"></i>
-                        </button>
-                    </div>
-                </div>
+        <div class="card shadow-sm rounded-4">
+            <div class="card-body text-center py-5">
+                <i class="bi bi-search display-4 text-body-secondary"></i>
+                <h4 class="mt-3">No products found</h4>
+                <p class="text-body-secondary mb-4">Try a different search term</p>
+                <a asp-page="/Index" class="btn btn-outline-secondary">Clear filters</a>
             </div>
         </div>
     }
-</div>
+    else
+    {
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xl-4 g-4">
+
+            @foreach (var p in Model.Products.Items)
+            {
+                <div class="col">
+                    <div class="card product-card h-100 shadow-sm rounded-4 overflow-hidden">
+                        <div class="product-image bg-body-tertiary">
+                            <img src="@(string.IsNullOrWhiteSpace(p.ImageUrl) ? Url.Content("~/icon.png") : p.ImageUrl)"loading="lazy" alt="@p.Name"/>
+                        </div>
+                        <div class="card-body p-4 d-flex flex-column">
+                            <h5 class="card-title fw-semibold">@p.Name</h5>
+                            <p class="product-description text-body-secondary small">
+                                @p.Description
+                            </p>
+                            <div class="mt-auto">
+                                <p class="fs-4 fw-bold mb-3">
+                                    @p.Price.ToNok()
+                                </p>
+
+                                <form method="post" asp-page-handler="AddToBasket">
+                                    <input type="hidden" name="productId" value="@p.Id"/>
+                                    <button class="btn btn-primary w-100">
+                                        <i class="bi bi-cart-plus me-2"></i>
+                                        Add to basket
+                                    </button>
+                                </form>
+                                <button 
+                                type="button" 
+                                class="btn btn-link text-body-secondary" 
+                                onclick="showProduct(@p.Id)">
+                                    View details
+                                    <i class="bi bi-arrow-right ms-1"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+
+@{
+
+}
 
 @if(Model.Products.TotalPages > 1)
 {
