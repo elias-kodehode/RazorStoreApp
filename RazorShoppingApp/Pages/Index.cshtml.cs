@@ -4,11 +4,11 @@ using RazorShoppingApp.Common;
 using RazorShoppingApp.Data.Repositories;
 using RazorShoppingApp.Models;
 using RazorShoppingApp.Services;
+using System.ComponentModel.DataAnnotations;
 
 namespace RazorShoppingApp.Pages;
 
 public class IndexModel(
-    AppDbContext db,
     BasketService basketService,
     ProductRepository productRepository) : PageModel
 {
@@ -16,19 +16,23 @@ public class IndexModel(
 
 
     [BindProperty(SupportsGet = true)]
+    [StringLength(100)]
     public string? Search { get; set; } = null;
 
 
     [BindProperty(SupportsGet = true)]
+    [Range(typeof(decimal), "0", "9999999999999999.99")]
     public decimal? MinPrice { get; set; } = null;
 
 
     [BindProperty(SupportsGet = true)]
+    [Range(typeof(decimal), "0", "9999999999999999.99")]
     public decimal? MaxPrice { get; set; } = null;
 
 
     [BindProperty(SupportsGet = true)]
-    public OrderBy OrderBy { get; set; } = OrderBy.None;
+    [EnumDataType(typeof(ProductSort))]
+    public ProductSort OrderBy { get; set; } = ProductSort.Default;
 
 
     [BindProperty(SupportsGet = true)]
@@ -36,14 +40,18 @@ public class IndexModel(
 
     public int TotalProductCount { get; private set; }
 
-    public Task OnGetAsync() => LoadProductsAsync();
-
-
-    private async Task LoadProductsAsync()
+    public async Task<IActionResult> OnGetAsync()
     {
-        PageNumber = Math.Max(1, PageNumber);
+        if (MinPrice > MaxPrice)
+            ModelState.AddModelError(nameof(MaxPrice),
+                "Maximum price must be greater than or equal to minimum price");
+
+        if (MinPrice < 0 || MaxPrice < 0) { return BadRequest(ModelState); }
+
+        this.PageNumber = Math.Max(1, PageNumber);
 
         this.TotalProductCount = await productRepository.GetTotalProductCountAsync();
+
         this.Products = await productRepository.SearchProductsAsync(
             searchTerm: Search,
             minPrice: MinPrice,
@@ -51,12 +59,25 @@ public class IndexModel(
             orderBy: OrderBy,
             page: PageNumber);
 
+        if (this.PageNumber > this.Products.TotalPages && this.Products.TotalPages > 0)
+        {
+            return RedirectToPage("/Index", new
+            {
+                Search,
+                MinPrice,
+                MaxPrice,
+                OrderBy,
+                PageNumber = Products.TotalPages
+            });
+        }
+        return Page();
     }
+
 
 
     public async Task<IActionResult> OnGetProductDetailsAsync(int id)
     {
-        var product = await db.Products.FindAsync(id);
+        var product = await productRepository.GetProductByIdAsync(id);
 
         if (product is null)
             return NotFound();
@@ -74,7 +95,7 @@ public class IndexModel(
         return result switch
         {
             ResultCases.ProductNotFound => ShowError("Product not found"),
-            ResultCases.ProductAdded => RedirectToPage(),
+            ResultCases.ProductAdded => RedirectToProducts(),
             ResultCases.InvalidQuantity error => ShowError("Invalid Quantity: " + error.Quantity)
         };
     }
@@ -85,6 +106,15 @@ public class IndexModel(
         this.TempData["Error"] = message;
         return RedirectToPage();
     }
+
+    private RedirectToPageResult RedirectToProducts() => RedirectToPage("/Index", new
+    {
+        Search,
+        MinPrice,
+        MaxPrice,
+        OrderBy,
+        PageNumber
+    });
 
 }
 

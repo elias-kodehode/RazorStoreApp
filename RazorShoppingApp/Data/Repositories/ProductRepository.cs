@@ -36,7 +36,7 @@ public class ProductRepository(AppDbContext db)
         string? searchTerm = null,
         decimal? minPrice = null,
         decimal? maxPrice = null,
-        OrderBy orderBy = OrderBy.None,
+        ProductSort orderBy = ProductSort.Default,
         int page = 1,
         int pageSize = 12)
     {
@@ -45,9 +45,9 @@ public class ProductRepository(AppDbContext db)
 
         string orderByClause = orderBy switch
         {
-            OrderBy.Ascending => "Order By Price ASC, Id ASC",
-            OrderBy.Descending => "Order By Price DESC, Id Asc",
-            OrderBy.None => "Order By Id",
+            ProductSort.PriceAscending => "ORDER BY Price ASC, Id ASC",
+            ProductSort.PriceDescending => "ORDER BY Price DESC, Id Asc",
+            ProductSort.Default => "ORDER BY Id ASC",
             _ => throw new ArgumentOutOfRangeException(nameof(orderBy))
         };
 
@@ -61,13 +61,14 @@ public class ProductRepository(AppDbContext db)
         string sql = $"""
             SELECT Id, Name, Description, Price, ImageUrl
             FROM Products
-                {whereClause}
-                {orderByClause}
+            {whereClause}
+            {orderByClause}
             OFFSET @Offset ROWS
-            FETCH NEXT @PageSize ROWS ONLY
+            FETCH NEXT @PageSize ROWS ONLY;
+
             SELECT COUNT(*)
             FROM Products
-            {whereClause}
+            {whereClause};
             """;
 
 
