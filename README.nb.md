@@ -10,7 +10,7 @@ Hovedformålet med prosjektet var å **lære ASP.NET Core Razor Pages gjennom ut
 
 Etter hvert som prosjektet utviklet seg, ble det også en måte å lære relasjonell databasedesign, egen­skrevne SQL-spørringer med Dapper, asynkrone brukergrensesnitt og administrative arbeidsflyter på. Fokuset ligger på å forstå hvordan de ulike delene av en .NET-applikasjon fungerer sammen, og på å forbedre løsningen steg for steg.
 
-> **Prosjektstatus:** Et lærings- og porteføljeprosjekt under utvikling. Denne dokumentasjonen beskriver `dapper`-grenen. Kjøp gjennomføres med simulert butikkreditt, ikke ekte betalinger.
+> **Prosjektstatus:** Et lærings- og porteføljeprosjekt under utvikling. Kjøp gjennomføres med simulert butikkreditt, ikke ekte betalinger.
 
 ## Innhold
 
@@ -39,6 +39,7 @@ Etter hvert som prosjektet utviklet seg, ble det også en måte å lære relasjo
 
 - Innloggede kunder kan legge til produkter, endre antall og fjerne varer.
 - En forhåndsvisning av handlekurven kan åpnes fra navigasjonsmenyen uten å forlate gjeldende side.
+- En indikator i navigasjonsmenyen viser totalt antall varer i den aktive handlekurven og oppdateres ved sidelasting.
 - En egen handlekurvside gir tilgang til fullstendig administrasjon av handlekurven og gjennomføring av kjøp.
 - Tilgjengelig butikkreditt, totalsum og gjenstående kreditt vises før kjøpet.
 - Gjennomførte kjøp oppretter historiske ordreoppføringer og trekker fra simulert kreditt.
@@ -68,7 +69,7 @@ Etter hvert som prosjektet utviklet seg, ble det også en måte å lære relasjo
 | ASP.NET Core Identity | Autentisering og rolleadministrasjon |
 | SQL Server | Relasjonell datalagring |
 | Entity Framework Core | Migrasjoner, relasjoner, change tracking og lagring |
-| Dapper | Egenskrevne, parameteriserte SQL-spørringer for produktdata |
+| Dapper | Egenskrevne, parameteriserte SQL-spørringer for produktdata og antall varer i handlekurven |
 | Bootstrap og Bootstrap Icons | Responsivt design, komponenter og modaler |
 | JavaScript / Fetch API | Asynkron forhåndsvisning av produkter og handlekurv |
 | Bogus / DummyJSON | Demonstrasjonsdata for utviklingsmiljøet |
@@ -81,7 +82,7 @@ Applikasjonen skiller mellom presentasjon, forretningslogikk og datatilgang uten
 flowchart TD
     Browser[Nettleser / Razor-visninger]
     Pages[Razor PageModels]
-    Repo[ProductRepository / Dapper]
+    Repo[ProductRepository og BasketRepository / Dapper]
     Services[Basket-, Order- og UserManagement-tjenester]
     EF[EF Core / AppDbContext]
     Identity[ASP.NET Core Identity]
@@ -91,6 +92,7 @@ flowchart TD
     Pages --> Repo
     Pages --> Services
     Pages --> EF
+    Services --> Repo
     Services --> EF
     Services --> Identity
     Identity --> EF
@@ -104,7 +106,7 @@ flowchart TD
 RazorShoppingApp/
 ├── Common/             # Felles typer for sortering og paginering
 ├── Data/               # Databasekonfigurasjon, Identity og seedere
-│   └── Repositories/   # Dapper-spørringer for produkter
+│   └── Repositories/   # Dapper-spørringer for produkter og handlekurv
 ├── Extensions/         # Gjenbrukbare hjelpemetoder, blant annet valutaformat
 ├── Models/             # Produkter, handlekurver, ordrer og varelinjer
 ├── Pages/
@@ -124,7 +126,7 @@ Felles Razor partial views gjør at kunde- og administrasjonssidene kan vise ord
 
 ### Hybrid datatilgang
 
-I stedet for å erstatte EF Core i hele applikasjonen introduserer `dapper`-grenen Dapper for lesing av produktdata, samtidig som EF Core beholdes for skriveoperasjoner, migrasjoner, Identity og eksisterende relasjonelle spørringer.
+I stedet for å erstatte EF Core i hele applikasjonen bruker prosjektet Dapper til lesing av produktdata og beregning av antall varer i handlekurven, samtidig som EF Core beholdes for skriveoperasjoner, migrasjoner, Identity og eksisterende relasjonelle spørringer.
 
 Dapper bruker databasetilkoblingen til den scoped EF Core-konteksten. Begge tilnærmingene benytter dermed samme SQL Server-database.
 
@@ -147,6 +149,8 @@ WHERE (Name LIKE @SearchTerm OR Description LIKE @SearchTerm)
 ```
 
 Søkeord, priser og pagineringsverdier sendes som parametere. Sorteringssyntaksen velges blant forhåndsdefinerte uttrykk i C#, fordi SQL-nøkkelord ikke kan sendes som vanlige spørringsparametere.
+
+[BasketRepository](RazorShoppingApp/Data/Repositories/BasketRepository.cs) bruker `INNER JOIN`, `SUM` og `COALESCE` til å beregne antall varer i den innloggede kundens aktive handlekurv uten å hente produktentiteter. Utløpte handlekurver utelates, og et tomt resultat gir null varer.
 
 ### Datamodell
 
@@ -195,12 +199,11 @@ En bakgrunnstjeneste bruker sitt eget dependency injection-scope for å rydde op
 - EF Core CLI-verktøyet (`dotnet-ef`) i en versjon som er kompatibel med EF Core 11.
 - Internettforbindelse ved første oppstart for å hente produktdata fra DummyJSON og laste eksterne ressurser.
 
-### 1. Klon prosjektet og velg gren
+### 1. Klon prosjektet
 
 ```bash
 git clone https://github.com/elias-kodehode/RazorStoreApp.git
 cd RazorStoreApp
-git switch dapper
 cd RazorShoppingApp
 dotnet restore
 ```
@@ -279,6 +282,7 @@ Eksempel på et søk som kan deles:
 | --- | --- |
 | [Pages/Index.cshtml.cs](RazorShoppingApp/Pages/Index.cshtml.cs) | GET/POST-handlers, model binding, validering og paginering |
 | [ProductRepository.cs](RazorShoppingApp/Data/Repositories/ProductRepository.cs) | Parameteriserte Dapper-spørringer og SQL-paginering |
+| [BasketRepository.cs](RazorShoppingApp/Data/Repositories/BasketRepository.cs) | SQL-joins og aggregering av antall varer til indikatoren i navigasjonsmenyen |
 | [BasketService.cs](RazorShoppingApp/Services/BasketService.cs) | Handlekurvens livssyklus, eierskap og antallshåndtering |
 | [OrderService.cs](RazorShoppingApp/Services/OrderService.cs) | Kjøpsregler og lagring av ordrer |
 | [BasketCleanerService.cs](RazorShoppingApp/Services/BasketCleanerService.cs) | Bakgrunnsprosesser med hosted services |
@@ -310,7 +314,7 @@ Dette er et læringsprosjekt under utvikling. Muligheter for videre arbeid inklu
 - Bedre håndtering av samtidige oppdateringer av handlekurver og kjøp.
 - En brukervennlig løsning for sletting eller arkivering av produkter som er referert i historiske ordrer.
 - Videre forbedring av kundens ordrehistorikk og administrasjonssidene.
-- Bedre feilhåndtering i modaler og indikator for antall varer i handlekurven.
+- Bedre feilhåndtering i modaler og asynkron oppdatering av handlekurvindikatoren uten sidelasting.
 - Videreføring av en påbegynt handling for å legge til en vare etter innlogging.
 - Flere Dapper-spørringer for relasjonelle joins og rapportering.
 - Produksjonsklare løsninger for e-post, hemmeligheter, utrulling og betalingsintegrasjon.
