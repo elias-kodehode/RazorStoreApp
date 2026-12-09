@@ -102,6 +102,27 @@ body {
     padding: 0.5rem;
 }
 
+.basket-badge {
+    display: inline-flex;
+    width: 24px;
+    height: 24px;
+    min-width: 24px;
+    min-height: 24px;
+    aspect-ratio: 1 / 1;
+    box-sizing: border-box;
+    border-radius: 50%;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--bs-danger);
+    color: white;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1;
+    padding: 0;
+    flex-shrink: 0;
+    vertical-align: middle;
+}
+
 @media (prefers-reduced-motion: reduce) {
     .product-card {
         transition: none;

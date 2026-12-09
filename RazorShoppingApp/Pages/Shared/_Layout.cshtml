@@ -41,14 +41,14 @@
     <script src="~/js/site.js" asp-append-version="true"></script>
     <script src="~/js/basket.js" asp-append-version="true"></script>
 
-        @if(User.Identity?.IsAuthenticated == true)
-        {
-           <div id="basket-modal" class="modal fade" tabindex="-1" aria-label="Your basket">
-            <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-                <div id="basketModalContent" class="modal-content"></div>
-            </div>
-           </div> 
-        }
-        @await RenderSectionAsync("Scripts", required: false)
+    @if(User.Identity?.IsAuthenticated == true)
+    {
+        <div id="basket-modal" class="modal fade" tabindex="-1" aria-label="Your basket">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+            <div id="basketModalContent" class="modal-content"></div>
+        </div>
+        </div> 
+    }
+    @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

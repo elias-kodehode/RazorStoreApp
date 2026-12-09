@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using RazorShoppingApp.Data.Repositories;
 using RazorShoppingApp.Models;
 using RazorShoppingApp.Results.Basket;
 
@@ -6,6 +7,7 @@ namespace RazorShoppingApp.Services;
 
 public class BasketService(
     AppDbContext db,
+    BasketRepository basketRepository,
     ICurrentUser currentUser)
 {
     private static readonly TimeSpan BasketLifetime = TimeSpan.FromDays(5);
@@ -41,6 +43,8 @@ public class BasketService(
         return basket;
     }
 
+    public Task<int> GetTotalQuantityAsync()
+        => basketRepository.GetTotalQuantityAsync(UserId);
 
     public Task<Basket?> GetBasketAsync()
     {

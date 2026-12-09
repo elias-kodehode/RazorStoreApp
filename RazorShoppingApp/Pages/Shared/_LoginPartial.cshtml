@@ -1,12 +1,14 @@
-﻿@using RazorShoppingApp.Services
+﻿@using RazorShoppingApp.Data.Repositories
+@using RazorShoppingApp.Services
 @inject ICurrentUser CurrentUser
-
+@inject BasketService BasketService
 
 <ul class="navbar-nav gap-3">
 @if (CurrentUser.IsAuthenticated)
 {
 
     var user = await CurrentUser.GetUserAsync();
+    var basketQuantity = await BasketService.GetTotalQuantityAsync();
     
     if(user is not null)
     {
@@ -23,6 +25,13 @@
                     onclick="showBasket()">
                 <i class="bi bi-cart me-1"></i>
                 Basket
+
+                @if(basketQuantity > 0)
+                {
+                    <span class="basket-badge text-bg-danger">
+                        @basketQuantity
+                    </span>
+                }
             </button>
     </li>
 
