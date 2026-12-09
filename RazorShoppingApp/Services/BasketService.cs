@@ -9,7 +9,7 @@ public class BasketService(
     ICurrentUser currentUser)
 {
     private static readonly TimeSpan BasketLifetime = TimeSpan.FromDays(5);
-    private readonly string _userId = currentUser.UserId ?? throw new UnauthorizedAccessException("User must be authenticated.");
+    private string UserId => currentUser.UserId ?? throw new UnauthorizedAccessException("User must be authenticated.");
 
 
     private async Task<Basket> GetOrCreateBasketAsync()
@@ -17,7 +17,7 @@ public class BasketService(
         var basket = await db
             .Baskets
             .Include(basket => basket.Items)
-            .FirstOrDefaultAsync(x => x.UserId == _userId);
+            .FirstOrDefaultAsync(x => x.UserId == UserId);
 
         var now = DateTime.UtcNow;
 
@@ -29,7 +29,7 @@ public class BasketService(
         {
             basket = new Basket
             {
-                UserId = _userId,
+                UserId = UserId,
             };
             db.Baskets.Add(basket);
         }
@@ -48,7 +48,7 @@ public class BasketService(
             .Baskets
             .Include(basket => basket.Items)
             .ThenInclude(item => item.Product)
-            .FirstOrDefaultAsync(basket => basket.UserId == _userId && basket.ExpiresAt > DateTime.UtcNow);
+            .FirstOrDefaultAsync(basket => basket.UserId == UserId && basket.ExpiresAt > DateTime.UtcNow);
     }
 
     public async Task<AddProductResult> AddProductAsync(int productId, int quantity = 1)
@@ -120,7 +120,7 @@ public class BasketService(
             .Include(item => item.Basket)
             .FirstOrDefaultAsync(item =>
                 item.Id == basketItemId &&
-                item.Basket.UserId == _userId &&
+                item.Basket.UserId == UserId &&
                 item.Basket.ExpiresAt > DateTime.UtcNow);
     }
 

@@ -6,8 +6,8 @@
 
 
  
-
-<div class="bg-body-tertiary rounded-4 border p-4 p-md-5 mb-4">
+@* *@
+<div class="bg-body-tertiary rounded-4 border p-4 p-md-4 mb-2">
     <h1 class="display-6 fw-bold">Products</h1>
     <div class="text-body-secondary small">
         <i class="bi bi-box-seam me-2"></i>
@@ -18,7 +18,9 @@
 
 
 
+@* Search & Filtering *@
 <form method="get" class="mb-4">
+    <div asp-validation-summary="All" class="text-danger"></div>
     <div class="input-group">
         <span class="input-group-text">
             <i class="bi bi-search"></i>
@@ -72,9 +74,9 @@
         </div>
 
         <div class="col-md-6">
-            <label asp-for="OrderBy" class="form-label">Sort by</label>
-            <select asp-for="OrderBy" onchange="this.form.requestSubmit()" class="form-select">
-                <option value="None">Default</option>
+            <label asp-for="Sorting" class="form-label">Sort by</label>
+            <select asp-for="Sorting" onchange="this.form.requestSubmit()" class="form-select">
+                <option value="Default">Default</option>
                 <option value="Ascending">Price: Low to high</option>
                 <option value="Descending">Price: High to low</option>
             </select>
@@ -101,7 +103,11 @@
 </div>
 
 
-@if (Model.Products.TotalCount == 0)
+@if (!ViewData.ModelState.IsValid)
+{
+    @* Display errors *@
+}
+else if (Model.Products.TotalCount == 0)
 {
     <div class="card shadow-sm rounded-4">
         <div class="card-body text-center py-5">
@@ -133,13 +139,27 @@ else
                                 @p.Price.ToNok()
                             </p>
 
-                            <form method="post" asp-page-handler="AddToBasket">
-                                <input type="hidden" name="productId" value="@p.Id"/>
-                                <button class="btn btn-primary w-100">
-                                    <i class="bi bi-cart-plus me-2"></i>
-                                    Add to basket
-                                </button>
-                            </form>
+                            @if(User.Identity?.IsAuthenticated == true)
+                            {
+                                <form method="post" asp-page-handler="AddToBasket">
+                                    <input type="hidden" name="productId" value="@p.Id"/>
+                                    <button class="btn btn-primary w-100">
+                                        <i class="bi bi-cart-plus me-2"></i>
+                                        Add to basket
+                                    </button>
+                                </form>
+                            }
+                            else
+                            {
+                                <a 
+                                    asp-area="Identity"
+                                    asp-page="/Account/Login"
+                                    asp-route-returnUrl="@(Request.PathBase + Request.Path + Request.QueryString)"
+                                   class="btn btn-outline-primary w-100">
+                                    <i class="bi bi-box-arrow-in-right me-2"></i>
+                                    Sign in to purchase
+                                </a>
+                            }
                             <button 
                             type="button" 
                             class="btn btn-link text-body-secondary" 
@@ -155,6 +175,8 @@ else
     </div>
 }
 
+
+@* Pagination *@
 @if(Model.Products.TotalPages > 1)
 {
     <nav aria-label="Product pagination" class="mt-4">
@@ -168,7 +190,7 @@ else
                        asp-route-search="@Model.Search"
                        asp-route-minPrice="@Model.MinPrice"
                        asp-route-maxPrice="@Model.MaxPrice"
-                       asp-route-orderBy="@Model.OrderBy">
+                       asp-route-orderBy="@Model.Sorting">
                         Previous</a>
                 </li>
             }
@@ -189,7 +211,7 @@ else
                         asp-route-search="@Model.Search"
                         asp-route-minPrice="@Model.MinPrice"
                         asp-route-maxPrice="@Model.MaxPrice"
-                        asp-route-orderBy="@Model.OrderBy"
+                        asp-route-orderBy="@Model.Sorting"
                         aria-current="@(i == Model.PageNumber ? "page" : null)"    
                     >
                         @i
@@ -206,7 +228,7 @@ else
                        asp-route-search="@Model.Search"
                        asp-route-minPrice="@Model.MinPrice"
                        asp-route-maxPrice="@Model.MaxPrice"
-                       asp-route-orderBy="@Model.OrderBy">
+                       asp-route-orderBy="@Model.Sorting">
                         Next
                     </a>
                 </li>

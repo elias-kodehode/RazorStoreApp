@@ -36,19 +36,19 @@ public class ProductRepository(AppDbContext db)
         string? searchTerm = null,
         decimal? minPrice = null,
         decimal? maxPrice = null,
-        ProductSort orderBy = ProductSort.Default,
+        ProductSort sorting = ProductSort.Default,
         int page = 1,
         int pageSize = 12)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(page);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(pageSize);
 
-        string orderByClause = orderBy switch
+        string orderByClause = sorting switch
         {
             ProductSort.PriceAscending => "ORDER BY Price ASC, Id ASC",
             ProductSort.PriceDescending => "ORDER BY Price DESC, Id Asc",
             ProductSort.Default => "ORDER BY Id ASC",
-            _ => throw new ArgumentOutOfRangeException(nameof(orderBy))
+            _ => throw new ArgumentOutOfRangeException(nameof(sorting))
         };
 
         const string whereClause = """

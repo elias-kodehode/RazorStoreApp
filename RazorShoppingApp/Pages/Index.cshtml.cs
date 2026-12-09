@@ -21,18 +21,18 @@ public class IndexModel(
 
 
     [BindProperty(SupportsGet = true)]
-    [Range(typeof(decimal), "0", "9999999999999999.99")]
+    [Range(typeof(decimal), "0", "9999999999999999.99", ParseLimitsInInvariantCulture = true)]
     public decimal? MinPrice { get; set; } = null;
 
 
     [BindProperty(SupportsGet = true)]
-    [Range(typeof(decimal), "0", "9999999999999999.99")]
+    [Range(typeof(decimal), "0", "9999999999999999.99", ParseLimitsInInvariantCulture = true)]
     public decimal? MaxPrice { get; set; } = null;
 
 
     [BindProperty(SupportsGet = true)]
     [EnumDataType(typeof(ProductSort))]
-    public ProductSort OrderBy { get; set; } = ProductSort.Default;
+    public ProductSort Sorting { get; set; } = ProductSort.Default;
 
 
     [BindProperty(SupportsGet = true)]
@@ -42,21 +42,23 @@ public class IndexModel(
 
     public async Task<IActionResult> OnGetAsync()
     {
-        if (MinPrice > MaxPrice)
-            ModelState.AddModelError(nameof(MaxPrice),
-                "Maximum price must be greater than or equal to minimum price");
+        ValidateFilters();
 
-        if (MinPrice < 0 || MaxPrice < 0) { return BadRequest(ModelState); }
+        this.TotalProductCount = await productRepository.GetTotalProductCountAsync();
+        if (!ModelState.IsValid)
+        {
+            Products = new([], 0, 1, 12);
+            return Page();
+        }
 
         this.PageNumber = Math.Max(1, PageNumber);
 
-        this.TotalProductCount = await productRepository.GetTotalProductCountAsync();
 
         this.Products = await productRepository.SearchProductsAsync(
             searchTerm: Search,
             minPrice: MinPrice,
             maxPrice: MaxPrice,
-            orderBy: OrderBy,
+            sorting: Sorting,
             page: PageNumber);
 
         if (this.PageNumber > this.Products.TotalPages && this.Products.TotalPages > 0)
@@ -66,7 +68,7 @@ public class IndexModel(
                 Search,
                 MinPrice,
                 MaxPrice,
-                OrderBy,
+                Sorting,
                 PageNumber = Products.TotalPages
             });
         }
@@ -87,7 +89,7 @@ public class IndexModel(
 
     public async Task<IActionResult> OnPostAddToBasketAsync(int productId)
     {
-        if (!User.Identity?.IsAuthenticated ?? true)
+        if (User.Identity?.IsAuthenticated != true)
             return Challenge();
 
         var result = await basketService.AddProductAsync(productId);
@@ -112,9 +114,16 @@ public class IndexModel(
         Search,
         MinPrice,
         MaxPrice,
-        OrderBy,
+        Sorting,
         PageNumber
     });
+
+    private void ValidateFilters()
+    {
+        if (MinPrice > MaxPrice)
+            ModelState.AddModelError(nameof(MaxPrice),
+                "Maximum price must be greater than or equal to minimum price");
+    }
 
 }
 
