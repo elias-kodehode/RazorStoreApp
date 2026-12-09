@@ -83,6 +83,8 @@ static class DependencyInjection
         builder.Services.AddScoped<UserManagementService>();
         builder.Services.AddScoped<ProductRepository>();
         builder.Services.AddScoped<BasketRepository>();
+        builder.Services.AddScoped<OrderRepository>();
+
 
         builder.Services.AddMemoryCache();
         builder.Services.AddDatabaseDeveloperPageExceptionFilter();
