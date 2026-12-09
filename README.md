@@ -1,5 +1,7 @@
 # RazorStore
 
+**English** · [Norsk (bokmål)](README.nb.md)
+
 A full-stack webshop built with **ASP.NET Core Razor Pages, C#, SQL Server, Entity Framework Core and Dapper**.
 
 ## Project purpose
