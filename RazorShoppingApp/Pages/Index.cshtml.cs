@@ -1,28 +1,85 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.EntityFrameworkCore;
+using RazorShoppingApp.Common;
+using RazorShoppingApp.Data.Repositories;
 using RazorShoppingApp.Models;
 using RazorShoppingApp.Services;
+using System.ComponentModel.DataAnnotations;
 
 namespace RazorShoppingApp.Pages;
 
 public class IndexModel(
-    AppDbContext db,
-    BasketService basketService) : PageModel
+    BasketService basketService,
+    ProductRepository productRepository) : PageModel
 {
-    public List<Product> Products { get; set; } = [];
+    public PagedResult<Product> Products { get; set; } = default!;
 
-    public Task OnGetAsync() => LoadProductsAsync();
 
-    private async Task LoadProductsAsync()
+    [BindProperty(SupportsGet = true)]
+    [StringLength(100)]
+    public string? Search { get; set; } = null;
+
+
+    [BindProperty(SupportsGet = true)]
+    [Range(typeof(decimal), "0", "9999999999999999.99", ParseLimitsInInvariantCulture = true)]
+    public decimal? MinPrice { get; set; } = null;
+
+
+    [BindProperty(SupportsGet = true)]
+    [Range(typeof(decimal), "0", "9999999999999999.99", ParseLimitsInInvariantCulture = true)]
+    public decimal? MaxPrice { get; set; } = null;
+
+
+    [BindProperty(SupportsGet = true)]
+    [EnumDataType(typeof(ProductSort))]
+    public ProductSort Sorting { get; set; } = ProductSort.Default;
+
+
+    [BindProperty(SupportsGet = true)]
+    public int PageNumber { get; set; } = 1;
+
+    public int TotalProductCount { get; private set; }
+
+    public async Task<IActionResult> OnGetAsync()
     {
-        this.Products = await db.Products.ToListAsync();
+        ValidateFilters();
+
+        this.TotalProductCount = await productRepository.GetTotalProductCountAsync();
+        if (!ModelState.IsValid)
+        {
+            Products = new([], 0, 1, 12);
+            return Page();
+        }
+
+        this.PageNumber = Math.Max(1, PageNumber);
+
+
+        this.Products = await productRepository.SearchProductsAsync(
+            searchTerm: Search,
+            minPrice: MinPrice,
+            maxPrice: MaxPrice,
+            sorting: Sorting,
+            page: PageNumber);
+
+        if (this.PageNumber > this.Products.TotalPages && this.Products.TotalPages > 0)
+        {
+            return RedirectToPage("/Index", new
+            {
+                Search,
+                MinPrice,
+                MaxPrice,
+                Sorting,
+                PageNumber = Products.TotalPages
+            });
+        }
+        return Page();
     }
+
 
 
     public async Task<IActionResult> OnGetProductDetailsAsync(int id)
     {
-        var product = await db.Products.FindAsync(id);
+        var product = await productRepository.GetProductByIdAsync(id);
 
         if (product is null)
             return NotFound();
@@ -32,7 +89,7 @@ public class IndexModel(
 
     public async Task<IActionResult> OnPostAddToBasketAsync(int productId)
     {
-        if (!User.Identity?.IsAuthenticated ?? true)
+        if (User.Identity?.IsAuthenticated != true)
             return Challenge();
 
         var result = await basketService.AddProductAsync(productId);
@@ -40,7 +97,7 @@ public class IndexModel(
         return result switch
         {
             ResultCases.ProductNotFound => ShowError("Product not found"),
-            ResultCases.ProductAdded => RedirectToPage(),
+            ResultCases.ProductAdded => RedirectToProducts(),
             ResultCases.InvalidQuantity error => ShowError("Invalid Quantity: " + error.Quantity)
         };
     }
@@ -51,5 +108,22 @@ public class IndexModel(
         this.TempData["Error"] = message;
         return RedirectToPage();
     }
+
+    private RedirectToPageResult RedirectToProducts() => RedirectToPage("/Index", new
+    {
+        Search,
+        MinPrice,
+        MaxPrice,
+        Sorting,
+        PageNumber
+    });
+
+    private void ValidateFilters()
+    {
+        if (MinPrice > MaxPrice)
+            ModelState.AddModelError(nameof(MaxPrice),
+                "Maximum price must be greater than or equal to minimum price");
+    }
+
 }
 

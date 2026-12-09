@@ -69,6 +69,13 @@ public class BasketModel(
         };
     }
 
+    public async Task<IActionResult> OnGetPreviewAsync()
+    {
+        var basket = await basketService.GetBasketAsync();
+
+        return Partial("_BasketPreview", basket);
+    }
+
     private RedirectToPageResult ShowError(string message)
     {
         TempData["Error"] = message;

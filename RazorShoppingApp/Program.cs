@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.UI.Services;
 using Microsoft.EntityFrameworkCore;
 using RazorShoppingApp.Data;
+using RazorShoppingApp.Data.Repositories;
 using RazorShoppingApp.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -80,6 +81,8 @@ static class DependencyInjection
         builder.Services.AddScoped<OrderService>();
         builder.Services.AddScoped<ICurrentUser, CurrentUser>();
         builder.Services.AddScoped<UserManagementService>();
+        builder.Services.AddScoped<ProductRepository>();
+        builder.Services.AddScoped<BasketRepository>();
 
         builder.Services.AddMemoryCache();
         builder.Services.AddDatabaseDeveloperPageExceptionFilter();
