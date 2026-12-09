@@ -26,11 +26,11 @@
     {
         @foreach(var item in Model.Items)
         {
-            <div class="basket-preview-image bg-body-tertiary rounded-3">
-                <img src="@(string.IsNullOrWhiteSpace(item.Product.ImageUrl) 
-                    ? Url.Content("~/icon.png") : item.Product.ImageUrl)" alt="@item.Product.Name"/>
-            </div>
             <div class="basket-item d-flex align-items-center gap-3 py-3">
+                <div class="basket-preview-image bg-body-tertiary rounded-3">
+                    <img src="@(string.IsNullOrWhiteSpace(item.Product.ImageUrl)
+                         ? Url.Content("~/icon.png") : item.Product.ImageUrl)" alt="@item.Product.Name" />
+                </div>
                 <div class="flex-grow-1">
                     <h6 class="fw-semibold mb-1">
                         @item.Product.Name

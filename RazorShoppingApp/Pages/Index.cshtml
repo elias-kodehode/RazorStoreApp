@@ -77,8 +77,8 @@
             <label asp-for="Sorting" class="form-label">Sort by</label>
             <select asp-for="Sorting" onchange="this.form.requestSubmit()" class="form-select">
                 <option value="Default">Default</option>
-                <option value="Ascending">Price: Low to high</option>
-                <option value="Descending">Price: High to low</option>
+                <option value="PriceAscending">Price: Low to high</option>
+                <option value="PriceDescending">Price: High to low</option>
             </select>
         </div>
 
@@ -190,7 +190,7 @@ else
                        asp-route-search="@Model.Search"
                        asp-route-minPrice="@Model.MinPrice"
                        asp-route-maxPrice="@Model.MaxPrice"
-                       asp-route-orderBy="@Model.Sorting">
+                       asp-route-sorting="@Model.Sorting">
                         Previous</a>
                 </li>
             }
@@ -211,7 +211,7 @@ else
                         asp-route-search="@Model.Search"
                         asp-route-minPrice="@Model.MinPrice"
                         asp-route-maxPrice="@Model.MaxPrice"
-                        asp-route-orderBy="@Model.Sorting"
+                        asp-route-sorting="@Model.Sorting"
                         aria-current="@(i == Model.PageNumber ? "page" : null)"    
                     >
                         @i
@@ -228,7 +228,7 @@ else
                        asp-route-search="@Model.Search"
                        asp-route-minPrice="@Model.MinPrice"
                        asp-route-maxPrice="@Model.MaxPrice"
-                       asp-route-orderBy="@Model.Sorting">
+                       asp-route-sorting="@Model.Sorting">
                         Next
                     </a>
                 </li>
