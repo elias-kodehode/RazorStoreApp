@@ -12,7 +12,7 @@ public class ProductRepository(AppDbContext db)
 
     public async Task<List<Product>> GetAllProductsAsync()
     {
-        const string sql = """SELECT Id, Name, Description, Price, ImageUrl FROM Products""";
+        const string sql = """SELECT Id, Name, Description, Category,Price, ImageUrl FROM Products""";
 
         var products = await
             Connection
@@ -25,7 +25,7 @@ public class ProductRepository(AppDbContext db)
     {
 
         const string sql = """
-            SELECT Id, Name, Description, Price, ImageUrl 
+            SELECT Id, Name, Description, Category, Price, ImageUrl 
             FROM Products
             WHERE Id = @Id
             """;
@@ -59,7 +59,7 @@ public class ProductRepository(AppDbContext db)
             """;
 
         string sql = $"""
-            SELECT Id, Name, Description, Price, ImageUrl
+            SELECT Id, Name, Description, Category, Price, ImageUrl
             FROM Products
             {whereClause}
             {orderByClause}
