@@ -10,7 +10,7 @@ The primary purpose of this project was to **learn ASP.NET Core Razor Pages by b
 
 As the project evolved, it also became a way to learn relational database design, handwritten SQL with Dapper, asynchronous UI interactions and administrative workflows. The focus is on understanding how the different parts of a .NET web application work together and improving the implementation incrementally.
 
-> **Project status:** An evolving educational and portfolio project. This README describes the `dapper` branch. Purchases use simulated store credit; no real payments are processed.
+> **Project status:** An evolving educational and portfolio project. Purchases use simulated store credit; no real payments are processed.
 
 ## Contents
 
@@ -39,6 +39,7 @@ As the project evolved, it also became a way to learn relational database design
 
 - Authenticated customers can add products, update quantities and remove items.
 - A basket preview modal is accessible from the navigation bar without leaving the current page.
+- A navigation badge displays the total number of units in the active basket, recalculated on page load.
 - A dedicated basket page provides full basket management and checkout.
 - Available store credit, purchase total and remaining credit are displayed before checkout.
 - Successful purchases create historical order records and deduct simulated credit.
@@ -68,7 +69,7 @@ As the project evolved, it also became a way to learn relational database design
 | ASP.NET Core Identity | Authentication and role management |
 | SQL Server | Relational data storage |
 | Entity Framework Core | Migrations, relationships, change tracking and persistence |
-| Dapper | Handwritten, parameterized SQL for product reads |
+| Dapper | Handwritten, parameterized SQL for product reads and basket quantity |
 | Bootstrap and Bootstrap Icons | Responsive layout, components and modals |
 | JavaScript / Fetch API | Asynchronous product and basket previews |
 | Bogus / DummyJSON | Development-only demonstration data |
@@ -81,7 +82,7 @@ The application separates presentation, business logic and data access without i
 flowchart TD
     Browser[Browser / Razor views]
     Pages[Razor PageModels]
-    Repo[ProductRepository / Dapper]
+    Repo[ProductRepository and BasketRepository / Dapper]
     Services[Basket, Order and UserManagement services]
     EF[EF Core / AppDbContext]
     Identity[ASP.NET Core Identity]
@@ -91,6 +92,7 @@ flowchart TD
     Pages --> Repo
     Pages --> Services
     Pages --> EF
+    Services --> Repo
     Services --> EF
     Services --> Identity
     Identity --> EF
@@ -104,7 +106,7 @@ flowchart TD
 RazorShoppingApp/
 ├── Common/             # Shared sorting and pagination types
 ├── Data/               # Database configuration, identity and seeders
-│   └── Repositories/   # Dapper product queries
+│   └── Repositories/   # Dapper product and basket queries
 ├── Extensions/         # Reusable helpers, including currency formatting
 ├── Models/             # Products, baskets, orders and their items
 ├── Pages/
@@ -124,7 +126,7 @@ Shared Razor partial views allow customer and administrator pages to render orde
 
 ### Hybrid data access
 
-Rather than replacing EF Core throughout the application, the `dapper` branch introduces Dapper for product reads while retaining EF Core for writes, migrations, Identity and existing relational queries.
+Rather than replacing EF Core throughout the application, the project uses Dapper for product reads and basket quantity aggregation while retaining EF Core for writes, migrations, Identity and existing relational queries.
 
 Dapper uses the database connection associated with the scoped EF Core context. Both approaches therefore work with the same SQL Server database.
 
@@ -147,6 +149,8 @@ WHERE (Name LIKE @SearchTerm OR Description LIKE @SearchTerm)
 ```
 
 Search terms, prices and pagination values are passed as parameters. Sorting syntax is selected from predefined clauses in C# because SQL keywords cannot be supplied as ordinary query parameters.
+
+The [basket repository](RazorShoppingApp/Data/Repositories/BasketRepository.cs) uses an `INNER JOIN`, `SUM` and `COALESCE` to calculate the authenticated customer's active basket quantity without loading product entities. Expired baskets are excluded and an empty result returns zero.
 
 ### Data model
 
@@ -195,12 +199,11 @@ A background service uses its own dependency injection scope to clean up expired
 - The EF Core CLI tool (`dotnet-ef`), with a version compatible with EF Core 11.
 - Internet access on the initial development run for DummyJSON product seeding and for loading external assets.
 
-### 1. Clone and select the branch
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/elias-kodehode/RazorStoreApp.git
 cd RazorStoreApp
-git switch dapper
 cd RazorShoppingApp
 dotnet restore
 ```
@@ -279,6 +282,7 @@ Example shareable search:
 | --- | --- |
 | [Pages/Index.cshtml.cs](RazorShoppingApp/Pages/Index.cshtml.cs) | GET/POST handlers, model binding, validation and pagination |
 | [ProductRepository.cs](RazorShoppingApp/Data/Repositories/ProductRepository.cs) | Parameterized Dapper queries and SQL pagination |
+| [BasketRepository.cs](RazorShoppingApp/Data/Repositories/BasketRepository.cs) | SQL joins and quantity aggregation for the navigation badge |
 | [BasketService.cs](RazorShoppingApp/Services/BasketService.cs) | Basket lifecycle, ownership and quantity management |
 | [OrderService.cs](RazorShoppingApp/Services/OrderService.cs) | Checkout rules and order persistence |
 | [BasketCleanerService.cs](RazorShoppingApp/Services/BasketCleanerService.cs) | Hosted background processing |
@@ -310,7 +314,7 @@ This is an evolving educational application. Opportunities for further work incl
 - Stronger concurrency handling for simultaneous basket updates and purchases.
 - A user-friendly product deletion or archival workflow for products referenced by historical orders.
 - More polished customer order history and administration overview pages.
-- Improved modal error handling and basket quantity indicators.
+- Improved modal error handling and asynchronous badge updates without a page reload.
 - Preserving a pending add-to-basket action through login.
 - Additional Dapper queries for relational joins and reporting.
 - Production-ready email delivery, secrets management, deployment and payment integration.
