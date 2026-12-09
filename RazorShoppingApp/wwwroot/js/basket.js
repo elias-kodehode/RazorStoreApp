@@ -3,8 +3,13 @@
 
     if (!response.ok) {
         alert("Could not load basket.");
+        return
     }
 
+    if (response.redirected) {
+        window.location.href = response.url;
+        return;
+    }
     const html = await response.text()
 
     const modalContent = document.getElementById("basketModalContent")
