@@ -1,0 +1,74 @@
+﻿@using RazorShoppingApp.Models
+@model Basket?
+<div class="modal-header">
+    <h5 class="modal-title">
+        <i class="bi bi-cart me-2">
+        </i>
+            Your basket
+    </h5>
+    <button type="button"
+            class="btn-close"
+            data-bs-dismiss="modal"
+            aria-label="Close"></button>
+</div>
+<div class="modal-body p-4">
+    @if (Model is null || Model.Items.Count == 0)
+    {
+        <div class="text-center py-4">
+            <i class="bi bi-cart display-4 text-body-secondary"></i>
+            <h5 class="mt-3">Your basket is empty</h5>
+            <p class="text-body-secondary mb-0">
+                Add some products to get started.
+            </p>
+        </div>
+    }
+    else
+    {
+        @foreach(var item in Model.Items)
+        {
+            <div class="basket-preview-image bg-body-tertiary rounded-3">
+                <img src="@(string.IsNullOrWhiteSpace(item.Product.ImageUrl) 
+                    ? Url.Content("~/icon.png") : item.Product.ImageUrl)" alt="@item.Product.Name"/>
+            </div>
+            <div class="basket-item d-flex align-items-center gap-3 py-3">
+                <div class="flex-grow-1">
+                    <h6 class="fw-semibold mb-1">
+                        @item.Product.Name
+                    </h6>
+
+                    <p class="text-body-secondary small mb-0">
+                        Quantity: @item.Quantity
+                    </p>
+                </div>
+
+                <div class="text-end">
+                    <span class="fw-semibold text-nowrap">
+                        @((item.Product.Price * item.Quantity).ToNok())
+                    </span>
+                </div>
+            </div>
+        }
+        <hr />
+
+        <div class="d-flex justify-content-between align-items-center">
+            <span class="fw-semibold">Subtotal</span>
+            <span class="fs-4 fw-bold">
+                @Model.CalculateTotal().ToNok()
+            </span>
+        </div>
+    }
+</div>
+
+<div class="modal-footer">
+    <button 
+        type="button"
+        data-bs-dismiss="modal"
+        class="btn btn-outline-secondary">
+        Close
+    </button>
+
+    <a asp-page="/Basket" class="btn btn-primary">
+        <i class="bi bi-cart-check me-1"></i>
+        View basket
+    </a>
+</div>
