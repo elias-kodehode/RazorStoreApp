@@ -16,6 +16,9 @@ if (app.Environment.IsDevelopment())
 
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+    await db.Database.MigrateAsync();
+
     await IdentitySeeder.SeedAsync(scope.ServiceProvider);
     await ProductSeeder.SeedAsync(
         db,
@@ -29,7 +32,10 @@ else
     app.UseHsts();
 }
 
-app.UseHttpsRedirection();
+if (!(app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("DisableHttpsRedirection")))
+{
+    app.UseHttpsRedirection();
+}
 
 app.UseRouting();
 

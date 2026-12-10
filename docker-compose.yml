@@ -7,6 +7,7 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_HTTP_PORTS: 8080
+      DisableHttpsRedirection: "true"
       ConnectionStrings__DefaultConnection: "Server=sqlserver,1433;Database=RazorStoreDev;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
     ports:
       - "127.0.0.1:8080:8080"
