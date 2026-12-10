@@ -9,6 +9,7 @@
         var user = await CurrentUser.GetUserAsync();
         var basketQuantity = await BasketService.GetTotalQuantityAsync();
     
+        @* Wallet *@
         if(user is not null)
         {
             <li class="nav-item" title="Wallet">
@@ -20,38 +21,42 @@
             </li>
         }
 
+        @* Basket *@
         <li class="nav-item">
-                <button type="button"
-                        class="btn nav-link"
-                        onclick="showBasket()"
-                        title="Basket"
-                        aria-label="Show basket">
+            <button type="button"
+                    class="btn nav-link"
+                    onclick="showBasket()"
+                    title="Basket"
+                    aria-label="Show basket">
 
-                <i class="bi bi-cart" aria-hidden="true"></i>
-                <span class="d-lg-none ms-2">Basket</span>
+            <i class="bi bi-cart" aria-hidden="true"></i>
+            <span class="d-lg-none ms-2">Basket</span>
 
-                    @if(basketQuantity > 0)
-                    {
-                        <span class="basket-badge ms-2 text-bg-danger">
-                            @basketQuantity
-                        </span>
-                    }
-                </button>
+                @if(basketQuantity > 0)
+                {
+                    <span class="basket-badge ms-2 text-bg-danger">
+                        @basketQuantity
+                    </span>
+                }
+            </button>
         </li>
 
 
+        @* My Orders *@
+        <li class="nav-item">
+            <a 
+                class="nav-link"
+                asp-area=""
+                asp-page="/Orders"
+                title="Orders" aria-label="My orders">
 
-         <li class="nav-item">
-                <a 
-                    class="nav-link"
-                    asp-area=""
-                    asp-page="/Orders"
-                    title="Orders" aria-label="My orders">
+                <i class="bi bi-receipt" aria-hidden="true"></i>
+                <span class="d-lg-none ms-2">My orders</span>
+            </a>
+        </li>
 
-                    <i class="bi bi-receipt" aria-hidden="true"></i>
-                    <span class="d-lg-none ms-2">My orders</span>
-                </a>
-         </li>
+
+        @* My Account *@
         <li class="nav-item">
             <a 
                 class="nav-link"
@@ -66,19 +71,22 @@
         </li>
 
     
-            @if (User.IsInRole("Admin"))
-            {
-                <li class="nav-item">
-                    <a class="nav-link" 
-                        asp-page="/Dashboard/Index"
-                        asp-area=""
-                        title="Dashboard"
-                        aria-label="Admin dashboard">
-                        <i class="bi bi-gear-fill" aria-hidden="true"></i>
-                        <span class="d-lg-none ms-2">Dashboard</span>
-                    </a>
-                </li>
-            }
+        @* Admin Dashboard *@
+        @if (User.IsInRole("Admin"))
+        {
+            <li class="nav-item">
+                <a class="nav-link" 
+                    asp-page="/Dashboard/Index"
+                    asp-area=""
+                    title="Dashboard"
+                    aria-label="Admin dashboard">
+                    <i class="bi bi-gear-fill" aria-hidden="true"></i>
+                    <span class="d-lg-none ms-2">Dashboard</span>
+                </a>
+            </li>
+        }
+
+        @* Log out *@
         <li class="nav-item">
             <form 
                 class="form-inline" 
@@ -95,34 +103,41 @@
                 </button>
             </form>
         </li>
-
-        <li class="nav-item">
-                <button 
-                    class="btn btn-outline-secondary nav-link" 
-                    title="Theme" 
-                    aria-label="Toggle theme">
-                        <i class="bi bi-moon-stars" aria-hidden="true"></i>
-                        <span class="d-lg-none ms-2">Toggle theme</span>
-                </button>
-        </li>
     }
     else
     {
+        @* Register *@
         <li class="nav-item">
             <a 
                 class="nav-link text-body"
                 title="Register"
                 aria-label="Register"
                 asp-area="Identity" 
-                asp-page="/Account/Register">Register</a>
+                asp-page="/Account/Register">Register
+            </a>
         </li>
+
+        @* Login *@
         <li class="nav-item">
             <a 
                 class="nav-link text-body" 
                 title="Login"
                 aria-label="Login"
                 asp-area="Identity" 
-                asp-page="/Account/Login">Login</a>
+                asp-page="/Account/Login">Login
+            </a>
         </li>
     }
+
+    @* Theme *@
+    <li class="nav-item">
+        <button type="button"
+                id="theme-toggle"
+                title="Toggle Theme"
+                class="btn btn-navlink">
+            <i class="bi bi-sun"></i>
+
+            <span class="d-lg-none ms-2">Switch to light mode</span>
+        </button>
+    </li>
 </ul>
