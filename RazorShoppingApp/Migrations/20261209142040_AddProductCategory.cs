@@ -16,7 +16,7 @@ public partial class _20261209142040_AddProductCategory : Migration
             type: "nvarchar(100)",
             maxLength: 100,
             nullable: false,
-            defaultValue: "");
+            defaultValue: "uncategorized");
     }
 
     /// <inheritdoc />
