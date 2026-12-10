@@ -1,0 +1,51 @@
+name: Docker CI
+
+on:
+  push:
+    branches:
+      - docker
+      - master
+  pull_request:
+    branches:
+      - master
+
+permissions:
+  contents: read
+
+jobs:
+  docker-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    env:
+      MSSQL_SA_PASSWORD: RazorStore_CI_Test123!
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Build and start containers
+        run: docker compose up -d --build
+
+      - name: Test storefront
+        run: |
+          for i in {1..60}; do
+            if curl --fail --silent --max-time 5 http://localhost:8080/ > /dev/null; then
+              echo "RazorStore is running successfully!"
+              exit 0
+            fi
+
+            echo "Waiting for RazorStore..."
+            sleep 5
+          done
+
+          echo "RazorStore failed to start."
+          exit 1
+
+      - name: Show container logs
+        if: always()
+        run: docker compose logs
+
+      - name: Stop containers
+        if: always()
+        run: docker compose down -v
