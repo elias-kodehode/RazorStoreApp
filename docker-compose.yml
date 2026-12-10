@@ -1,0 +1,6 @@
+services:
+  razorshoppingapp:
+    image: ${DOCKER_REGISTRY-}razorshoppingapp
+    build:
+      context: .
+      dockerfile: RazorShoppingApp/Dockerfile
