@@ -1,5 +1,7 @@
 # RazorStore
 
+[![Docker CI](https://github.com/elias-kodehode/RazorStoreApp/actions/workflows/docker.yml/badge.svg?branch=master)](https://github.com/elias-kodehode/RazorStoreApp/actions/workflows/docker.yml)
+
 **English** · [Norsk (bokmål)](README.nb.md)
 
 A full-stack webshop built with **ASP.NET Core Razor Pages, C#, SQL Server, Entity Framework Core and Dapper**.
@@ -20,6 +22,8 @@ As the project evolved, it also became a way to learn relational database design
 - [Database and SQL](#database-and-sql)
 - [Authentication and business rules](#authentication-and-business-rules)
 - [Getting started](#getting-started)
+  - [Docker Compose quick start](#option-a--docker-compose-recommended-for-trying-the-application)
+  - [Native .NET / Visual Studio](#option-b--native-net--visual-studio-development)
 - [Explore the application](#explore-the-application)
 - [Learning outcomes](#learning-outcomes)
 - [Limitations and future improvements](#limitations-and-future-improvements)
@@ -66,8 +70,15 @@ As the project evolved, it also became a way to learn relational database design
 
 - Baskets expire after five days; applicable basket operations refresh their expiration.
 - A hosted background service periodically deletes expired baskets.
+- Development startup automatically applies pending EF Core migrations before seeding.
 - Development startup seeds roles, an administrator, sample products with categories, fictional customers and historical orders.
 - Product data comes from [DummyJSON](https://dummyjson.com/), while [Bogus](https://github.com/bchavez/Bogus) generates synthetic customer and order data.
+
+### Containerization and automated verification
+
+- Docker Compose runs the web application and SQL Server 2025 Developer in separate Linux containers.
+- Persistent database volume, SQL Server readiness health check and environment-based connection configuration.
+- GitHub Actions builds and smoke-tests the complete container setup without requiring Docker on the developer's own PC.
 
 ## Technology stack
 
@@ -82,6 +93,8 @@ As the project evolved, it also became a way to learn relational database design
 | Bootstrap and Bootstrap Icons | Responsive layout, components and modals |
 | JavaScript / Fetch API | Asynchronous product and basket previews, filter form cleanup and persistent theme switching |
 | Bogus / DummyJSON | Development-only demonstration data |
+| Docker / Docker Compose | Reproducible local multi-container environment |
+| GitHub Actions | Continuous integration and storefront smoke testing |
 
 ## Architecture
 
@@ -109,10 +122,34 @@ flowchart TD
     EF --> SQL
 ```
 
+### Container architecture and continuous integration
+
+```mermaid
+flowchart LR
+    Browser["Browser / localhost:8080"]
+    subgraph Compose["Docker Compose — local development"]
+        App["razorshoppingapp / ASP.NET Core 11"]
+        DB["sqlserver / SQL Server 2025 Developer"]
+        Volume[("sqlserver-data")]
+        App -->|"Internal network: sqlserver:1433"| DB
+        DB --> Volume
+    end
+    Browser -->|"HTTP / loopback only"| App
+```
+
+- The [Dockerfile](RazorShoppingApp/Dockerfile) uses a multi-stage .NET SDK build and ASP.NET Core runtime image, with a non-root runtime user.
+- [Docker Compose](docker-compose.yml) orchestrates the web application and SQL Server, waits for a successful database health check and mounts persistent database storage. SQL Server is not published to the host.
+- Compose reads a local password from `.env` and supplies `ConnectionStrings__DefaultConnection` to ASP.NET Core. Environment variables override file-based configuration, preserving the original LocalDB development workflow.
+- In Development, [Program.cs](RazorShoppingApp/Program.cs) applies pending EF Core migrations before seeding. HTTP-only container mode explicitly disables HTTPS redirection in Development.
+- The [Docker CI workflow](.github/workflows/docker.yml) runs on pushes to `master` and `docker` and pull requests targeting `master`. A GitHub-hosted Ubuntu runner builds the image, starts both containers, retries an HTTP request to the storefront, prints logs and removes the containers and temporary database volume even if a preceding step fails. This is continuous integration (CI), not automated production deployment.
+
+The workflow has successfully run on both the Docker feature branch and the merged master branch. The storefront smoke test verifies that the containerized application starts and responds; it does not replace comprehensive integration tests or browser testing.
+
 ### Project structure
 
 ```text
 RazorShoppingApp/
+├── Dockerfile          # Multi-stage container build
 ├── Common/             # Shared sorting and pagination types
 ├── Data/               # Database configuration, identity and seeders
 │   └── Repositories/   # Dapper product, basket and order queries
@@ -126,6 +163,8 @@ RazorShoppingApp/
 ├── wwwroot/            # Styles, scripts and static assets
 └── Program.cs          # Startup, dependency injection and middleware
 ```
+
+The repository root also contains `docker-compose.yml`, `docker-compose.override.yml`, `docker-compose.dcproj`, `.dockerignore`, `.env.example` and `.github/workflows/docker.yml`.
 
 **PageModels** handle requests, validate input and prepare data for views. **Services** own business operations such as basket management, credit checks and checkout. **Repositories** encapsulate reusable SQL queries. Some page-specific reads and administrative writes still use EF Core directly.
 
@@ -217,6 +256,71 @@ A background service uses its own dependency injection scope to clean up expired
 
 ## Getting started
 
+### Option A — Docker Compose (recommended for trying the application)
+
+Run the entire application and its SQL Server database in containers. No separate .NET SDK, LocalDB installation or manual database migration is required.
+
+**Prerequisites:** Git, a running Docker Engine or Docker Desktop with Docker Compose v2 and Linux containers, an x86-64 host supported by the SQL Server Linux image, sufficient memory for SQL Server, and internet access to download images, restore NuGet packages and seed products.
+
+1. Clone the repository and enter its root directory:
+
+   ```bash
+   git clone https://github.com/elias-kodehode/RazorStoreApp.git
+   cd RazorStoreApp
+   ```
+
+2. Copy the environment template to a local `.env` file.
+
+   PowerShell:
+
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+
+   Bash:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+   Edit `.env` and replace the example value of `MSSQL_SA_PASSWORD` with your own strong SQL Server development password. Use at least eight characters and a mix of uppercase and lowercase letters, digits and symbols; avoid characters that require connection-string or Compose escaping (for example, semicolons, quotes and dollar signs). The real `.env` file is excluded from Git and the Docker build context.
+
+3. Build and start both services:
+
+   ```bash
+   docker compose up --build -d
+   ```
+
+4. Open **[http://localhost:8080](http://localhost:8080)** after startup completes. The initial run may take longer while images are downloaded, the database is created and demonstration data is seeded.
+
+   To inspect startup or troubleshoot:
+
+   ```bash
+   docker compose ps
+   docker compose logs -f
+   ```
+
+   Press Ctrl+C to stop following logs without stopping the containers.
+
+5. Use the development accounts described under [Try the demo accounts](#5-try-the-demo-accounts).
+
+**Stopping and restarting:**
+
+```bash
+docker compose down
+docker compose up -d
+```
+
+The named `sqlserver-data` volume preserves the database when containers are recreated. Keep the same database password when reusing that volume.
+
+For a deliberate reset of the disposable demonstration database only, run `docker compose down -v`. **This permanently deletes the Compose-managed database volume and its data.** The next startup creates and seeds a fresh database.
+
+> This configuration is intended for local development and demonstration only. It uses HTTP bound to localhost, SQL Server Developer Edition, a development database administrator connection and seeded demo accounts. Do not expose it publicly or use it as a production deployment.
+
+### Option B — Native .NET / Visual Studio development
+
+The original Windows/LocalDB workflow remains available. Open `RazorShoppingApp.slnx` in a compatible Visual Studio installation and select the ordinary HTTP or HTTPS project profile instead of Docker Compose, or follow the CLI steps below.
+
 ### Prerequisites
 
 - A .NET 11 SDK compatible with the project's target framework and language features.
@@ -245,9 +349,9 @@ dotnet user-secrets set "ConnectionStrings:DefaultConnection" 'Server=(localdb)\
 
 For a different SQL Server installation, substitute the appropriate server and authentication settings. Use a dedicated development database.
 
-### 3. Apply migrations
+### 3. Apply migrations (optional manual step)
 
-Install the EF Core CLI if necessary, selecting a version compatible with the project's EF Core packages:
+Development startup now applies pending migrations automatically. To manage migrations manually instead, install the EF Core CLI if necessary, selecting a version compatible with the project's EF Core packages:
 
 ```bash
 dotnet tool install --global dotnet-ef --version 11.0.0
@@ -319,6 +423,10 @@ Example shareable search:
 | [BasketCleanerService.cs](RazorShoppingApp/Services/BasketCleanerService.cs) | Hosted background processing |
 | [_BasketPreview.cshtml](RazorShoppingApp/Pages/Shared/_BasketPreview.cshtml) | Reusable server-rendered modal content |
 | [AppDbContext.cs](RazorShoppingApp/Data/AppDbContext.cs) | Entity relationships, constraints and decimal precision |
+| [Program.cs](RazorShoppingApp/Program.cs) | Development migrations, seeding and environment-specific startup |
+| [Dockerfile](RazorShoppingApp/Dockerfile) | Multi-stage build and non-root runtime |
+| [docker-compose.yml](docker-compose.yml) | Container networking, database health checks and persistent storage |
+| [docker.yml](.github/workflows/docker.yml) | Automated container build and HTTP smoke test |
 
 ## Learning outcomes
 
@@ -334,6 +442,8 @@ This project demonstrates practical experience with:
 | Security | Identity, role-based access, ownership checks, antiforgery-protected forms and parameterized SQL |
 | Frontend | Responsive Bootstrap navigation, accessible controls, persistent color modes and asynchronous server-rendered modal content |
 | Background work | Hosted services, cancellation and scoped database access |
+| Containerization | Docker images, multi-stage builds, Compose networking, health checks, volumes and configuration precedence |
+| Continuous integration | GitHub Actions, Linux runners, HTTP smoke tests, logs and cleanup |
 
 A key architectural lesson is that technology choices should solve concrete problems. Dapper was introduced to learn SQL directly, not because EF Core needed to be removed. Reusable product, basket and order queries were extracted into focused repositories, while existing business operations remained in services.
 
@@ -341,7 +451,7 @@ A key architectural lesson is that technology choices should solve concrete prob
 
 This is an evolving educational application. Opportunities for further work include:
 
-- Automated integration tests covering SQL queries, authorization and checkout.
+- Extend automated verification beyond the existing Docker storefront smoke test to cover SQL queries, authorization, checkout and persistence across restarts.
 - Stronger concurrency handling for simultaneous basket updates and purchases.
 - A user-friendly product deletion or archival workflow for products referenced by historical orders.
 - Extend the dashboard with recent orders, customer counts, best-selling products and sales trends.
