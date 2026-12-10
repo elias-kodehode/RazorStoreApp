@@ -110,7 +110,7 @@ public class IndexModel(
     private RedirectToPageResult ShowError(string message)
     {
         this.TempData["Error"] = message;
-        return RedirectToPage();
+        return RedirectToProducts();
     }
 
     private RedirectToPageResult RedirectToProducts() => RedirectToPage("/Index", new
