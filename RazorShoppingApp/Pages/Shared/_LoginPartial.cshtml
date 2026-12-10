@@ -134,10 +134,17 @@
         <button type="button"
                 id="theme-toggle"
                 title="Toggle Theme"
-                class="btn btn-navlink">
-            <i class="bi bi-sun"></i>
+                class="btn btn-navlink"
+                aria-label="Toggle theme">
+            <i 
+                id="theme-icon"
+                class="bi bi-sun" 
+                aria-hidden="true"></i>
 
-            <span class="d-lg-none ms-2">Switch to light mode</span>
+            <span
+                id="theme-label"
+                class="d-lg-none ms-2">
+                    Switch to light mode</span>
         </button>
     </li>
 </ul>
