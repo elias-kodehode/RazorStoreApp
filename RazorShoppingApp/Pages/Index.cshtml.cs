@@ -73,14 +73,8 @@ public class IndexModel(
 
         if (this.PageNumber > this.Products.TotalPages && this.Products.TotalPages > 0)
         {
-            return RedirectToPage("/Index", new
-            {
-                Search,
-                MinPrice,
-                MaxPrice,
-                Sorting,
-                PageNumber = Products.TotalPages
-            });
+            PageNumber = this.Products.TotalPages;
+            return RedirectToProducts();
         }
         return Page();
     }
