@@ -34,6 +34,7 @@ public class ProductRepository(AppDbContext db)
 
     public async Task<PagedResult<Product>> SearchProductsAsync(
         string? searchTerm = null,
+        string? category = null,
         decimal? minPrice = null,
         decimal? maxPrice = null,
         ProductSort sorting = ProductSort.Default,
@@ -51,11 +52,12 @@ public class ProductRepository(AppDbContext db)
             _ => throw new ArgumentOutOfRangeException(nameof(sorting))
         };
 
-        const string whereClause = """
+        const string whereClause = $"""
             WHERE 
                 (Name LIKE @SearchTerm OR Description LIKE @SearchTerm)
                 AND (@MinPrice IS NULL  OR Price >= @MinPrice)
                 AND (@MaxPrice IS NULL OR Price <= @MaxPrice)
+                AND (@Category IS NULL OR Category = @Category)
             """;
 
         string sql = $"""
@@ -78,7 +80,8 @@ public class ProductRepository(AppDbContext db)
             MinPrice = minPrice,
             MaxPrice = maxPrice,
             Offset = (page - 1L) * pageSize,
-            PageSize = pageSize
+            PageSize = pageSize,
+            Category = category
         });
 
 
@@ -88,6 +91,18 @@ public class ProductRepository(AppDbContext db)
         int totalCount = await result.ReadSingleAsync<int>();
 
         return new(products, totalCount, page, pageSize);
+    }
+
+    public async Task<List<CategorySummary>> GetCategoriesAsync()
+    {
+        const string sql = """
+            SELECT 
+                Category, COUNT(*) AS ProductCount
+            FROM Products 
+            GROUP BY Category
+            ORDER BY Category;
+            """;
+        return [.. await Connection.QueryAsync<CategorySummary>(sql)];
     }
 
     public async Task<int> GetTotalProductCountAsync()

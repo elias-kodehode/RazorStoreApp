@@ -19,7 +19,7 @@
 
 
 @* Search & Filtering *@
-<form method="get" class="mb-4">
+<form method="get" class="mb-4" id="product-filters">
     <div asp-validation-summary="All" class="text-danger"></div>
     <div class="input-group">
         <span class="input-group-text">
@@ -73,7 +73,19 @@
             </div>
         </div>
 
-        <div class="col-md-6">
+        <div class="col-md-3">
+            <label asp-for="Category" class="form-label">Category</label>
+            <select asp-for="Category" onchange="this.form.requestSubmit()" class="form-select" style="text-transform: capitalize">
+                <option value="@null">All categories (@Model.TotalProductCount)</option>
+                @foreach(var c in Model.Categories)
+                {
+                    <option value="@c.Category" >
+                        @c.Category.Replace("-", " ") (@c.ProductCount)
+                    </option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
             <label asp-for="Sorting" class="form-label">Sort by</label>
             <select asp-for="Sorting" onchange="this.form.requestSubmit()" class="form-select">
                 <option value="Default">Default</option>
@@ -141,7 +153,15 @@ else
 
                             @if(User.Identity?.IsAuthenticated == true)
                             {
-                                <form method="post" asp-page-handler="AddToBasket">
+                                <form method="post" 
+                                    asp-page-handler="AddToBasket"
+                                      asp-route-search="@Model.Search"
+                                      asp-route-category="@Model.Category"
+                                      asp-route-minPrice="@Model.MinPrice"
+                                      asp-route-maxPrice="@Model.MaxPrice"
+                                      asp-route-sorting="@Model.Sorting"
+                                      asp-route-pageNumber="@Model.PageNumber">
+
                                     <input type="hidden" name="productId" value="@p.Id"/>
                                     <button class="btn btn-primary w-100">
                                         <i class="bi bi-cart-plus me-2"></i>
@@ -190,7 +210,8 @@ else
                        asp-route-search="@Model.Search"
                        asp-route-minPrice="@Model.MinPrice"
                        asp-route-maxPrice="@Model.MaxPrice"
-                       asp-route-sorting="@Model.Sorting">
+                       asp-route-sorting="@Model.Sorting"
+                       asp-route-category="@Model.Category">
                         Previous</a>
                 </li>
             }
@@ -213,7 +234,7 @@ else
                         asp-route-maxPrice="@Model.MaxPrice"
                         asp-route-sorting="@Model.Sorting"
                         aria-current="@(i == Model.PageNumber ? "page" : null)"    
-                    >
+                        asp-route-category="@Model.Category">
                         @i
                     </a>
                 </li>
@@ -228,7 +249,8 @@ else
                        asp-route-search="@Model.Search"
                        asp-route-minPrice="@Model.MinPrice"
                        asp-route-maxPrice="@Model.MaxPrice"
-                       asp-route-sorting="@Model.Sorting">
+                       asp-route-sorting="@Model.Sorting"
+                       asp-route-category="@Model.Category">
                         Next
                     </a>
                 </li>
@@ -256,4 +278,5 @@ else
 
 @section Scripts {
     <script src="~/js/products.js" asp-append-version="true"></script>
+    <script src="~/js/product-filter.js" asp-append-version="true"></script>
 }
