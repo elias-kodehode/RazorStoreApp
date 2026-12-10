@@ -1,0 +1,4 @@
+services:
+  razorshoppingapp:
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
