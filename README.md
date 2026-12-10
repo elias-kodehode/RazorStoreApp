@@ -29,11 +29,18 @@ As the project evolved, it also became a way to learn relational database design
 ### Storefront
 
 - Public product browsing with images, descriptions and prices in Norwegian kroner (NOK).
-- Search across product names and descriptions, with optional minimum and maximum price filters.
+- Search across product names and descriptions, with optional price and category filters.
+- Category dropdown with product counts across the full catalog; categories are imported from DummyJSON.
 - Price sorting and database-side pagination (12 products per page by default).
-- Query-string-based search and filters, making searches bookmarkable and shareable.
+- Query-string-based search and filters, making searches bookmarkable and shareable. Empty/default filter values are omitted on filter submission, and active filters and pagination are preserved when adding products to the basket.
 - Server-side input validation, empty-results messaging and out-of-range page handling.
 - Product details displayed in a Bootstrap modal, loaded asynchronously as a Razor partial view.
+
+### Shared interface
+
+- Responsive Bootstrap navigation with a collapsible mobile menu and descriptive mobile labels.
+- Persistent light/dark theme switching for both anonymous and authenticated visitors, using browser `localStorage` and early theme initialization.
+- Accessible control labels, keyboard focus feedback and reduced-motion support for card animations.
 
 ### Basket and checkout
 
@@ -47,17 +54,19 @@ As the project evolved, it also became a way to learn relational database design
 
 ### Administration
 
+- Admin dashboard with management navigation, total sales, total orders, average order value, units sold, product count and category count.
+- Product distribution by category, visualized with progress bars.
 - Product listing, creation, editing and deletion actions.
 - Customer listing and role management.
 - Administrative credit allocation and customer purchase history.
 - Order listing and individual order details.
-- Order statistics, including total orders, sales value, average order value and total quantities sold.
+- Order statistics on the order listing; the dashboard calculates its statistics through Dapper SQL aggregates.
 
 ### Background processing and development data
 
 - Baskets expire after five days; applicable basket operations refresh their expiration.
 - A hosted background service periodically deletes expired baskets.
-- Development startup seeds roles, an administrator, sample products, fictional customers and historical orders.
+- Development startup seeds roles, an administrator, sample products with categories, fictional customers and historical orders.
 - Product data comes from [DummyJSON](https://dummyjson.com/), while [Bogus](https://github.com/bchavez/Bogus) generates synthetic customer and order data.
 
 ## Technology stack
@@ -69,9 +78,9 @@ As the project evolved, it also became a way to learn relational database design
 | ASP.NET Core Identity | Authentication and role management |
 | SQL Server | Relational data storage |
 | Entity Framework Core | Migrations, relationships, change tracking and persistence |
-| Dapper | Handwritten, parameterized SQL for product reads and basket quantity |
+| Dapper | Handwritten, parameterized SQL for product reads, category counts, basket quantity and order statistics |
 | Bootstrap and Bootstrap Icons | Responsive layout, components and modals |
-| JavaScript / Fetch API | Asynchronous product and basket previews |
+| JavaScript / Fetch API | Asynchronous product and basket previews, filter form cleanup and persistent theme switching |
 | Bogus / DummyJSON | Development-only demonstration data |
 
 ## Architecture
@@ -82,7 +91,7 @@ The application separates presentation, business logic and data access without i
 flowchart TD
     Browser[Browser / Razor views]
     Pages[Razor PageModels]
-    Repo[ProductRepository and BasketRepository / Dapper]
+    Repo[ProductRepository, BasketRepository and OrderRepository / Dapper]
     Services[Basket, Order and UserManagement services]
     EF[EF Core / AppDbContext]
     Identity[ASP.NET Core Identity]
@@ -106,9 +115,9 @@ flowchart TD
 RazorShoppingApp/
 ├── Common/             # Shared sorting and pagination types
 ├── Data/               # Database configuration, identity and seeders
-│   └── Repositories/   # Dapper product and basket queries
+│   └── Repositories/   # Dapper product, basket and order queries
 ├── Extensions/         # Reusable helpers, including currency formatting
-├── Models/             # Products, baskets, orders and their items
+├── Models/             # Entities and read models for statistics
 ├── Pages/
 │   ├── Dashboard/      # Administrator pages
 │   └── Shared/         # Layout and reusable Razor partial views
@@ -126,19 +135,20 @@ Shared Razor partial views allow customer and administrator pages to render orde
 
 ### Hybrid data access
 
-Rather than replacing EF Core throughout the application, the project uses Dapper for product reads and basket quantity aggregation while retaining EF Core for writes, migrations, Identity and existing relational queries.
+Rather than replacing EF Core throughout the application, the project uses Dapper for product reads, category counts, basket quantity aggregation and dashboard order statistics while retaining EF Core for writes, migrations, Identity and existing relational queries.
 
 Dapper uses the database connection associated with the scoped EF Core context. Both approaches therefore work with the same SQL Server database.
 
 The [product repository](RazorShoppingApp/Data/Repositories/ProductRepository.cs) demonstrates:
 
 - Parameterized `LIKE` queries across multiple columns.
-- Optional nullable price filters.
+- Optional nullable price and category filters.
 - Allowlisted SQL sorting fragments rather than arbitrary user-provided SQL.
 - A unique ID tie-breaker for deterministic pagination.
 - SQL Server `OFFSET` / `FETCH NEXT` pagination.
 - Dapper's `QueryMultipleAsync` to retrieve the current page and matching count in one round trip.
-- A separate catalog count to distinguish all available products from matching results.
+- `GROUP BY Category` and `COUNT(*)` to retrieve category summaries for both the storefront and dashboard.
+- Total catalog size derived from category counts, avoiding an additional count query on those pages.
 
 An example of the filtering logic:
 
@@ -146,11 +156,25 @@ An example of the filtering logic:
 WHERE (Name LIKE @SearchTerm OR Description LIKE @SearchTerm)
   AND (@MinPrice IS NULL OR Price >= @MinPrice)
   AND (@MaxPrice IS NULL OR Price <= @MaxPrice)
+  AND (@Category IS NULL OR Category = @Category)
 ```
 
-Search terms, prices and pagination values are passed as parameters. Sorting syntax is selected from predefined clauses in C# because SQL keywords cannot be supplied as ordinary query parameters.
+Search terms, categories, prices and pagination values are passed as parameters. Sorting syntax is selected from predefined clauses in C# because SQL keywords cannot be supplied as ordinary query parameters.
 
 The [basket repository](RazorShoppingApp/Data/Repositories/BasketRepository.cs) uses an `INNER JOIN`, `SUM` and `COALESCE` to calculate the authenticated customer's active basket quantity without loading product entities. Expired baskets are excluded and an empty result returns zero.
+
+The [order repository](RazorShoppingApp/Data/Repositories/OrderRepository.cs) calculates dashboard order statistics directly in SQL:
+
+```sql
+SELECT
+    COUNT(DISTINCT o.Id) AS TotalOrders,
+    COALESCE(SUM(oi.Quantity * oi.UnitPrice), 0) AS TotalSales,
+    COALESCE(SUM(oi.Quantity), 0) AS TotalItemsSold
+FROM Orders AS o
+LEFT JOIN OrderItems AS oi ON o.Id = oi.OrderId;
+```
+
+`COUNT(DISTINCT ...)` avoids counting orders multiple times after joining their items. Sales use historical unit prices, and `COALESCE` handles empty results. Dapper maps the single result row to `OrderStatistics`, which calculates average order value in C#. `CategorySummary` similarly maps grouped product counts. These read models are not EF Core entities.
 
 ### Data model
 
@@ -166,6 +190,7 @@ erDiagram
 
 Important database decisions:
 
+- Products store a category as a simple string (up to 100 characters), rather than a separate category entity. Uncategorized products use a fallback value.
 - A user can have one basket and multiple orders.
 - Composite unique indexes prevent duplicate product entries within a basket or order.
 - Monetary values use decimal precision (18,2), not floating-point values.
@@ -240,7 +265,9 @@ dotnet run --launch-profile https
 
 Open [https://localhost:7069](https://localhost:7069), or use the URL printed in the console.
 
-The Development environment automatically attempts to seed an empty catalog with up to 50 products, create 50 fictional customers and generate sample historical purchases. Existing data is checked before seeding. The exact number of orders varies.
+The Development environment automatically attempts to seed an empty catalog with up to 50 products including categories, create 50 fictional customers and generate sample historical purchases. Existing data is checked before seeding. The exact number of orders varies.
+
+For an existing database, apply the category migration as usual. The seeder does not reimport products when the catalog is already populated, so older products may remain uncategorized until updated. Do not delete an existing database merely to refresh demonstration data.
 
 ### 5. Try the demo accounts
 
@@ -252,11 +279,11 @@ These seeders contain development-only credentials for local demonstration. Do n
 
 | Route | What to explore |
 | --- | --- |
-| `/` | Product browsing, searching, price filters and pagination |
+| `/` | Product browsing, search, category and price filters, and pagination |
 | `/Basket` | Quantity management, available credit and checkout |
 | `/Orders` | Customer order history |
 | `/Order/{id}` | Individual customer order details |
-| `/Dashboard` | Administration entry point |
+| `/Dashboard` | Admin overview, sales metrics, category distribution and management navigation |
 | `/Dashboard/Products` | Product management |
 | `/Dashboard/Users` | User and credit management |
 | `/Dashboard/Orders` | Order statistics and order management |
@@ -264,16 +291,16 @@ These seeders contain development-only credentials for local demonstration. Do n
 
 A suggested review flow:
 
-1. Browse the storefront anonymously and try a search or price filter.
+1. Browse the storefront anonymously and try a search, category or price filter. Switch the theme and refresh to see the saved preference.
 2. Sign in, add a product and open the basket preview from the navigation bar.
 3. Open the full basket, review credit and complete a simulated purchase.
 4. Inspect the resulting order in the customer's history.
-5. Sign in as the development administrator to review customers, products and order statistics.
+5. Sign in as the development administrator to review the dashboard, category distribution, customers, products and order statistics.
 
 Example shareable search:
 
 ```text
-/?Search=phone&MinPrice=500&Sorting=PriceAscending&PageNumber=1
+/?Category=furniture&MinPrice=500&Sorting=PriceAscending
 ```
 
 ### Key source files
@@ -281,8 +308,12 @@ Example shareable search:
 | File | What it demonstrates |
 | --- | --- |
 | [Pages/Index.cshtml.cs](RazorShoppingApp/Pages/Index.cshtml.cs) | GET/POST handlers, model binding, validation and pagination |
-| [ProductRepository.cs](RazorShoppingApp/Data/Repositories/ProductRepository.cs) | Parameterized Dapper queries and SQL pagination |
+| [ProductRepository.cs](RazorShoppingApp/Data/Repositories/ProductRepository.cs) | Parameterized Dapper queries, category grouping and SQL pagination |
 | [BasketRepository.cs](RazorShoppingApp/Data/Repositories/BasketRepository.cs) | SQL joins and quantity aggregation for the navigation badge |
+| [OrderRepository.cs](RazorShoppingApp/Data/Repositories/OrderRepository.cs) | SQL order aggregation and historical sales totals |
+| [Dashboard/Index.cshtml.cs](RazorShoppingApp/Pages/Dashboard/Index.cshtml.cs) | Reusing repository queries for dashboard statistics |
+| [Dashboard/Index.cshtml](RazorShoppingApp/Pages/Dashboard/Index.cshtml) | Responsive statistics cards and category distribution |
+| [theme.js](RazorShoppingApp/wwwroot/js/theme.js) | Persistent browser-side theme preference |
 | [BasketService.cs](RazorShoppingApp/Services/BasketService.cs) | Basket lifecycle, ownership and quantity management |
 | [OrderService.cs](RazorShoppingApp/Services/OrderService.cs) | Checkout rules and order persistence |
 | [BasketCleanerService.cs](RazorShoppingApp/Services/BasketCleanerService.cs) | Hosted background processing |
@@ -297,14 +328,14 @@ This project demonstrates practical experience with:
 | --- | --- |
 | Razor Pages | GET/POST handlers, routing, model binding, Tag Helpers, validation, layouts and partial views |
 | C# | Async/await, LINQ, records, result unions, generics and extension methods |
-| SQL | Parameter binding, optional filters, ordering, aggregation, pagination and multiple result sets |
+| SQL | Parameter binding, optional filters, ordering, `GROUP BY`, joins, distinct counts, aggregation, pagination and multiple result sets |
 | EF Core | Entity relationships, migrations, constraints, tracking and persistence |
 | Application design | Dependency injection, scoped services, repositories and separation of business rules from presentation |
 | Security | Identity, role-based access, ownership checks, antiforgery-protected forms and parameterized SQL |
-| Frontend | Responsive Bootstrap layouts and asynchronous server-rendered modal content |
+| Frontend | Responsive Bootstrap navigation, accessible controls, persistent color modes and asynchronous server-rendered modal content |
 | Background work | Hosted services, cancellation and scoped database access |
 
-A key architectural lesson is that technology choices should solve concrete problems. Dapper was introduced to learn SQL directly, not because EF Core needed to be removed. Reusable product queries were extracted into a repository, while existing business operations remained in services.
+A key architectural lesson is that technology choices should solve concrete problems. Dapper was introduced to learn SQL directly, not because EF Core needed to be removed. Reusable product, basket and order queries were extracted into focused repositories, while existing business operations remained in services.
 
 ## Limitations and future improvements
 
@@ -313,7 +344,9 @@ This is an evolving educational application. Opportunities for further work incl
 - Automated integration tests covering SQL queries, authorization and checkout.
 - Stronger concurrency handling for simultaneous basket updates and purchases.
 - A user-friendly product deletion or archival workflow for products referenced by historical orders.
-- More polished customer order history and administration overview pages.
+- Extend the dashboard with recent orders, customer counts, best-selling products and sales trends.
+- Add category editing to administrative product forms and improve category management.
+- Further polish customer order history.
 - Improved modal error handling and asynchronous badge updates without a page reload.
 - Preserving a pending add-to-basket action through login.
 - Additional Dapper queries for relational joins and reporting.
