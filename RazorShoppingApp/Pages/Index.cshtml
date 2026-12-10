@@ -75,7 +75,7 @@
 
         <div class="col-md-3">
             <label asp-for="Category" class="form-label">Category</label>
-            <select asp-for="Category" onchange="this.form.requestSubmit()" class="form-select" style="text-transform: capitalize">
+            <select asp-for="Category" onchange="this.form.requestSubmit()" class="form-select text-capitalize">
                 <option value="">All categories (@Model.TotalProductCount)</option>
                 @foreach(var c in Model.Categories)
                 {
@@ -175,8 +175,8 @@ else
                                     asp-area="Identity"
                                     asp-page="/Account/Login"
                                     asp-route-returnUrl="@(Request.PathBase + Request.Path + Request.QueryString)"
-                                   class="btn btn-outline-primary w-100">
-                                    <i class="bi bi-box-arrow-in-right me-2"></i>
+                                    class="btn btn-outline-primary w-100">
+                                        <i class="bi bi-box-arrow-in-right me-2"></i>
                                     Sign in to purchase
                                 </a>
                             }

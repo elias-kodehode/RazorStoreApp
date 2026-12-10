@@ -1,83 +1,118 @@
-﻿@using RazorShoppingApp.Data.Repositories
-@using RazorShoppingApp.Services
+﻿@using RazorShoppingApp.Services
 @inject ICurrentUser CurrentUser
 @inject BasketService BasketService
 
-<ul class="navbar-nav gap-3">
-@if (CurrentUser.IsAuthenticated)
-{
-
-    var user = await CurrentUser.GetUserAsync();
-    var basketQuantity = await BasketService.GetTotalQuantityAsync();
-    
-    if(user is not null)
+<ul class="navbar-nav ms-auto align-items-lg-center gap-1 gap-lg-3 py-3 py-lg-0">
+    @if (CurrentUser.IsAuthenticated)
     {
-        <li class="nav-item" title="Wallet">
-            <div class="nav-link">
-                @user.Credit.ToNok()
-            </div>
-        </li>
-    }
 
-    <li class="nav-item">
-            <button type="button"
-                    class="btn nav-link"
-                    onclick="showBasket()">
-                <i class="bi bi-cart me-1"></i>
-                Basket
-
-                @if(basketQuantity > 0)
-                {
-                    <span class="basket-badge text-bg-danger">
-                        @basketQuantity
-                    </span>
-                }
-            </button>
-    </li>
-
-
-
-     <li class="nav-item">
-            <a class="nav-link" asp-page="/Orders" title="Orders">
-                <i class="bi bi-receipt"></i>
-            </a>
-     </li>
-    <li class="nav-item">
-            <a class="nav-link" asp-area="Identity" asp-page="/Account/Manage/Index" title="Manage">
-                <i class="bi bi-person-circle"></i>
-        </a>
-    </li>
-
+        var user = await CurrentUser.GetUserAsync();
+        var basketQuantity = await BasketService.GetTotalQuantityAsync();
     
-        @if (User.IsInRole("Admin"))
+        if(user is not null)
         {
-            <li class="nav-item">
-                <a class="nav-link" asp-page="/Dashboard/Index" title="Dashboard">
-                    <i class="bi bi-gear-fill"></i>
-                </a>
+            <li class="nav-item" title="Wallet">
+                <div class="nav-link">
+                    @user.Credit.ToNok()
+                </div>
             </li>
         }
-    <li class="nav-item">
-        <form class="form-inline" asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Page("/Index", new { area = "" })">
-            <button  type="submit" class="nav-link btn" title="Log out">
-                    <i class="bi bi-box-arrow-right"></i>
-            </button>
-        </form>
-    </li>
 
-    <li class="nav-item">
-            <button class="btn btn-outline-secondary nav-link">
-                <i class="bi bi-moon-stars"></i>
-            </button>
-    </li>
-}
-else
-{
-    <li class="nav-item">
-        <a class="nav-link text-body" asp-area="Identity" asp-page="/Account/Register">Register</a>
-    </li>
-    <li class="nav-item">
-        <a class="nav-link text-body" asp-area="Identity" asp-page="/Account/Login">Login</a>
-    </li>
-}
+        <li class="nav-item">
+                <button type="button"
+                        class="btn nav-link"
+                        onclick="showBasket()"
+                        title="Basket"
+                        aria-label="Show basket">
+                    <i class="bi bi-cart me-1" aria-hidden="true"></i>
+                <span class="d-lg-none ms-2">Basket</span>
+
+                    @if(basketQuantity > 0)
+                    {
+                        <span class="basket-badge text-bg-danger">
+                            @basketQuantity
+                        </span>
+                    }
+                </button>
+        </li>
+
+
+
+         <li class="nav-item">
+                <a 
+                    class="nav-link"
+                    asp-area=""
+                    asp-page="/Orders"
+                    title="Orders" aria-label="My orders">
+
+                    <i class="bi bi-receipt" aria-hidden="true"></i>
+                    <span class="d-lg-none ms-2">My orders</span>
+                </a>
+         </li>
+        <li class="nav-item">
+            <a class="nav-link" asp-area="Identity" asp-page="/Account/Manage/Index" title="Manage">
+                <i class="bi bi-person-circle"></i>
+                <span class="d-lg-none ms-2">My account</span>
+            </a>
+        </li>
+
+    
+            @if (User.IsInRole("Admin"))
+            {
+                <li class="nav-item">
+                    <a class="nav-link" 
+                        asp-page="/Dashboard/Index"
+                        asp-area=""
+                        title="Dashboard"
+                        aria-label="Admin dashboard">
+                        <i class="bi bi-gear-fill" aria-hidden="true"></i>
+                        <span class="d-lg-none ms-2">Dashboard</span>
+                    </a>
+                </li>
+            }
+        <li class="nav-item">
+            <form 
+                class="form-inline" 
+                asp-area="Identity" 
+                asp-page="/Account/Logout" 
+                asp-route-returnUrl="@Url.Page("/Index", new { area = "" })">
+                <button  
+                    type="submit" 
+                    class="nav-link btn" 
+                    title="Log out">
+                        <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+                        <span class="d-lg-none ms-2">Log out</span>
+                </button>
+            </form>
+        </li>
+
+        <li class="nav-item">
+                <button 
+                    class="btn btn-outline-secondary nav-link" 
+                    title="Theme" 
+                    aria-label="Toggle theme">
+                        <i class="bi bi-moon-stars" aria-hidden="true"></i>
+                        <span class="d-lg-none ms-2">Toggle theme</span>
+                </button>
+        </li>
+    }
+    else
+    {
+        <li class="nav-item">
+            <a 
+                class="nav-link text-body"
+                title="Register"
+                aria-label="Register"
+                asp-area="Identity" 
+                asp-page="/Account/Register">Register</a>
+        </li>
+        <li class="nav-item">
+            <a 
+                class="nav-link text-body" 
+                title="Login"
+                aria-label="Login"
+                asp-area="Identity" 
+                asp-page="/Account/Login">Login</a>
+        </li>
+    }
 </ul>
