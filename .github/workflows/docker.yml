@@ -25,7 +25,23 @@ jobs:
         uses: actions/checkout@v6
 
       - name: Build and start containers
-        run: docker compose up -d --build
+        run: |
+          docker compose pull sqlserver
+          docker compose build --pull
+          docker compose up -d
+
+      - name: Verify patched runtime versions
+        run: |
+          runtimes="$(docker compose run --rm --no-deps --entrypoint dotnet razorshoppingapp --list-runtimes)"
+          printf '%s\n' "$runtimes"
+
+          for framework in Microsoft.AspNetCore.App Microsoft.NETCore.App; do
+            version="$(printf '%s\n' "$runtimes" | awk -v name="$framework" '$1 == name && $2 ~ /^11[.]0[.][0-9]+$/ {print $2}' | sort -V | tail -n 1)"
+            if [[ -z "$version" ]] || [[ "$(printf '%s\n' 11.0.1 "$version" | sort -V | head -n 1)" != "11.0.1" ]]; then
+              echo "::error::$framework must be 11.0.1 or a later 11.0 servicing release."
+              exit 1
+            fi
+          done
 
       - name: Test storefront
         run: |
