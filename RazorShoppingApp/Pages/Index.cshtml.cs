@@ -39,6 +39,7 @@ public class IndexModel(
     public int PageNumber { get; set; } = 1;
 
     [BindProperty(SupportsGet = true)]
+    [StringLength(100)]
     public string? Category { get; set; } = null;
 
     public int TotalProductCount { get; private set; }

@@ -7,7 +7,7 @@ namespace RazorShoppingApp.Data.Repositories;
 
 public class OrderRepository(AppDbContext db)
 {
-    public DbConnection Connection => db.Database.GetDbConnection();
+    private DbConnection Connection => db.Database.GetDbConnection();
 
     public async Task<OrderStatistics> GetOrderStatisticsAsync()
     {

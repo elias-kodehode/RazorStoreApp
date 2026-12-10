@@ -52,7 +52,7 @@ public class ProductRepository(AppDbContext db)
             _ => throw new ArgumentOutOfRangeException(nameof(sorting))
         };
 
-        const string whereClause = $"""
+        const string whereClause = """
             WHERE 
                 (Name LIKE @SearchTerm OR Description LIKE @SearchTerm)
                 AND (@MinPrice IS NULL  OR Price >= @MinPrice)
@@ -81,7 +81,7 @@ public class ProductRepository(AppDbContext db)
             MaxPrice = maxPrice,
             Offset = (page - 1L) * pageSize,
             PageSize = pageSize,
-            Category = category
+            Category = string.IsNullOrWhiteSpace(category) ? null : category.Trim(),
         });
 
 
