@@ -49,8 +49,8 @@ public class IndexModel(
     {
         ValidateFilters();
 
-        this.TotalProductCount = await productRepository.GetTotalProductCountAsync();
         this.Categories = await productRepository.GetCategoriesAsync();
+        this.TotalProductCount = this.Categories.Sum(c => c.ProductCount);
         if (!ModelState.IsValid)
         {
             Products = new([], 0, 1, 12);

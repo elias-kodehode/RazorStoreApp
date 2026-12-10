@@ -29,11 +29,12 @@
 
 <div class="row g-3 mb-4">
 
+    @* Manage Users *@
     <div class="col-md-4">
-        <a asp-page="/Dashboard/Users/Index"
-           class="card management-card h-100 shadow-sm rounded-4 text-decoration-none text-body">
-
-            <div class="card-body p-4 d-flex flex-column">
+        <a asp-page="/Dashboard/Users/Index" class="card management-card h-100 shadow-sm rounded-4 text-decoration-none text-body">
+            
+            @* Card *@
+            <div class="card-body p-4">
                 <div class="d-flex justify-content-between align-items-center">
                     <i class="bi bi-people fs-3 text-primary"></i>
                     <i class="bi bi-arrow-right fs-5 management-arrow" aria-hidden="true"></i>
@@ -48,11 +49,11 @@
         </a>
     </div>
 
+    @* Manage Products *@
     <div class="col-md-4">
-        <a asp-page="/Dashboard/Products/Index"
-           class="card management-card h-100 shadow-sm rounded-4
-            text-decoration-none text-body">
-
+        <a asp-page="/Dashboard/Products/Index" class="card management-card h-100 shadow-sm rounded-4 text-decoration-none text-body">
+            
+            @* Card*@
             <div class="card-body p-4">
                 <div class="d-flex justify-content-between align-items-center">
                     <i class="bi bi-box-seam fs-3 text-primary"></i>
@@ -68,11 +69,11 @@
         </a>
     </div>
 
+    @* Manage Orders*@
     <div class="col-md-4">
-        <a asp-page="/Dashboard/Orders/Index"
-           class="card management-card h-100 shadow-sm rounded-4
-            text-decoration-none text-body">
-
+        <a asp-page="/Dashboard/Orders/Index" class="card management-card h-100 shadow-sm rounded-4 text-decoration-none text-body">
+            
+            @* Card *@
             <div class="card-body p-4">
                 <div class="d-flex justify-content-between align-items-center">
                     <i class="bi bi-bag-check fs-3 text-primary"></i>
@@ -92,12 +93,14 @@
 <h5 class="mb-3">Store overview</h5>
 
 
+@* Statistics Overview *@
 <div class="row g-3 mb-4">
     @foreach(var (label, value, icon) in statistics)
     {
         <div class="col-12 col-sm-6 col-lg-4">
             <div class="card shadow-sm h-100 rounded-4">
-                <div class="card-body p-4">
+                @* Card *@
+                <div class="card-body p-4 d-flex flex-column">
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <span class="text-body-secondary">
                             @label
@@ -113,7 +116,10 @@
     }
 </div>
 
+
+@* Statistics *@
 <div class="card shadow-sm rounded-4 mb-4">
+    @* Card*@
     <div class="card-body p-4">
         <h5 class="card-title mb-1">Products by category</h5>
 
@@ -129,39 +135,36 @@
         }
         else
         {
-            
+            @foreach (var category in Model.Categories.OrderByDescending(c => c.ProductCount))
+            {
+                var percentage = Model.TotalProducts == 0
+                ? 0
+                : (double)category.ProductCount / Model.TotalProducts * 100;
 
-        @foreach(var category in Model.Categories.OrderByDescending(c => c.ProductCount))
-        {
-            var percentage = Model.TotalProducts == 0
-            ? 0
-            : (double)category.ProductCount / Model.TotalProducts * 100;
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-capitalize">
+                            @category.Category.Replace("-", " ")
+                        </span>
 
-            <div class="mb-3">
-                <div class="d-flex justify-content-between mb-2">
-                    <span class="text-capitalize">
-                        @category.Category.Replace("-", " ")
-                    </span>
-
-                    <span class="fw-semibold">
-                        @category.ProductCount
-                    </span>
-                </div>
-
-                <div 
-                    class="progress"
-                    style="height: 8px;" 
-                    role="progressbar"
-                    aria-label="@category.Category"
-                    aria-valuenow="@percentage.ToString(System.Globalization.CultureInfo.InvariantCulture)"
-                    aria-valuemin="0"
-                    aria-valuemax="100">
-                    <div class="progress-bar" 
-                         style="width: @(percentage.ToString(System.Globalization.CultureInfo.InvariantCulture))%">
+                        <span class="fw-semibold">
+                            @category.ProductCount
+                        </span>
                     </div>
 
+                    <div class="progress"
+                         style="height: 8px;"
+                         role="progressbar"
+                         aria-label="@category.Category"
+                         aria-valuenow="@percentage.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                         aria-valuemin="0"
+                         aria-valuemax="100">
+                        <div class="progress-bar"
+                             style="width: @(percentage.ToString(System.Globalization.CultureInfo.InvariantCulture))%">
+                        </div>
+
+                    </div>
                 </div>
-            </div>
             }
         }
     </div>
