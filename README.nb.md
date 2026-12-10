@@ -1,5 +1,7 @@
 # RazorStore
 
+[![Docker CI](https://github.com/elias-kodehode/RazorStoreApp/actions/workflows/docker.yml/badge.svg?branch=master)](https://github.com/elias-kodehode/RazorStoreApp/actions/workflows/docker.yml)
+
 [English](README.md) · **Norsk (bokmål)**
 
 En fullstack-nettbutikk utviklet med **ASP.NET Core Razor Pages, C#, SQL Server, Entity Framework Core og Dapper**.
@@ -20,6 +22,8 @@ Etter hvert som prosjektet utviklet seg, ble det også en måte å lære relasjo
 - [Database og SQL](#database-og-sql)
 - [Autentisering og forretningsregler](#autentisering-og-forretningsregler)
 - [Kom i gang](#kom-i-gang)
+  - [Hurtigstart med Docker Compose](#alternativ-a--docker-compose-anbefalt-for-å-prøve-applikasjonen)
+  - [Lokal .NET-utvikling / Visual Studio](#alternativ-b--lokal-net-utvikling--visual-studio)
 - [Utforsk applikasjonen](#utforsk-applikasjonen)
 - [Læringsutbytte](#læringsutbytte)
 - [Begrensninger og videre utvikling](#begrensninger-og-videre-utvikling)
@@ -66,8 +70,15 @@ Etter hvert som prosjektet utviklet seg, ble det også en måte å lære relasjo
 
 - Handlekurver utløper etter fem dager. Relevante handlekurvoperasjoner fornyer utløpstidspunktet.
 - En bakgrunnstjeneste sletter utløpte handlekurver med jevne mellomrom.
+- Ved oppstart i utviklingsmiljøet kjøres ventende EF Core-migrasjoner automatisk før seeding.
 - Ved oppstart i utviklingsmiljøet opprettes roller, en administrator, eksempelprodukter med kategorier, fiktive kunder og historiske ordrer.
 - Produktdata hentes fra [DummyJSON](https://dummyjson.com/), mens [Bogus](https://github.com/bchavez/Bogus) genererer syntetiske kunde- og ordredata.
+
+### Containerisering og automatisert verifisering
+
+- Docker Compose kjører webapplikasjonen og SQL Server 2025 Developer i separate Linux-containere.
+- Vedvarende databasevolum, helsesjekk for SQL Server og miljøvariabelbasert tilkoblingskonfigurasjon.
+- GitHub Actions bygger og smoke-tester hele containeroppsettet uten at utvikleren trenger Docker på egen PC.
 
 ## Teknologistakk
 
@@ -82,6 +93,8 @@ Etter hvert som prosjektet utviklet seg, ble det også en måte å lære relasjo
 | Bootstrap og Bootstrap Icons | Responsivt design, komponenter og modaler |
 | JavaScript / Fetch API | Asynkron forhåndsvisning av produkter og handlekurv, opprydding av filterparametere og lagring av temavalg |
 | Bogus / DummyJSON | Demonstrasjonsdata for utviklingsmiljøet |
+| Docker / Docker Compose | Reproduserbart lokalt miljø med flere containere |
+| GitHub Actions | Kontinuerlig integrasjon og smoke-test av nettbutikken |
 
 ## Arkitektur
 
@@ -109,10 +122,34 @@ flowchart TD
     EF --> SQL
 ```
 
+### Containerarkitektur og kontinuerlig integrasjon
+
+```mermaid
+flowchart LR
+    Browser["Nettleser / localhost:8080"]
+    subgraph Compose["Docker Compose — lokal utvikling"]
+        App["razorshoppingapp / ASP.NET Core 11"]
+        DB["sqlserver / SQL Server 2025 Developer"]
+        Volume[("sqlserver-data")]
+        App -->|"Internt nettverk: sqlserver:1433"| DB
+        DB --> Volume
+    end
+    Browser -->|"HTTP / kun localhost"| App
+```
+
+- [Dockerfile](RazorShoppingApp/Dockerfile) bruker et flertrinnsbygg med .NET SDK og ASP.NET Core runtime, og kjører applikasjonen uten root-rettigheter.
+- [Docker Compose](docker-compose.yml) koordinerer webapplikasjonen og SQL Server, venter på en vellykket helsesjekk av databasen og kobler til vedvarende datalagring. SQL Server-porten publiseres ikke til vertsmaskinen.
+- Compose leser et lokalt passord fra `.env` og sender `ConnectionStrings__DefaultConnection` til ASP.NET Core. Miljøvariabler overstyrer filbasert konfigurasjon, slik at det opprinnelige LocalDB-oppsettet fortsatt fungerer.
+- I Development-miljøet kjører [Program.cs](RazorShoppingApp/Program.cs) ventende EF Core-migrasjoner før seeding. HTTPS-omdirigering deaktiveres eksplisitt for containeroppsettet som bruker HTTP i Development.
+- [Docker CI-arbeidsflyten](.github/workflows/docker.yml) kjøres ved push til `master` og `docker`, samt ved pull requests mot `master`. En GitHub-hostet Ubuntu-runner bygger imaget, starter begge containerne, prøver å hente nettbutikkens forside over HTTP, skriver ut logger og fjerner containere og midlertidig databasevolum selv om et tidligere steg feiler. Dette er kontinuerlig integrasjon (CI), ikke automatisk utrulling til produksjon.
+
+Arbeidsflyten har kjørt vellykket både på Docker-branchen og på master etter sammenslåingen. Smoke-testen kontrollerer at den containeriserte applikasjonen starter og svarer, men erstatter ikke omfattende integrasjons- eller nettlesertester.
+
 ### Prosjektstruktur
 
 ```text
 RazorShoppingApp/
+├── Dockerfile          # Flertrinnsbygg for containere
 ├── Common/             # Felles typer for sortering og paginering
 ├── Data/               # Databasekonfigurasjon, Identity og seedere
 │   └── Repositories/   # Dapper-spørringer for produkter, handlekurv og ordrer
@@ -126,6 +163,8 @@ RazorShoppingApp/
 ├── wwwroot/            # Stilark, skript og statiske filer
 └── Program.cs          # Oppstart, dependency injection og middleware
 ```
+
+I rotmappen ligger også `docker-compose.yml`, `docker-compose.override.yml`, `docker-compose.dcproj`, `.dockerignore`, `.env.example` og `.github/workflows/docker.yml`.
 
 **PageModels** håndterer forespørsler, validerer inndata og klargjør data for visning. **Services** inneholder forretningsoperasjoner som handlekurvadministrasjon, kredittsjekk og kjøp. **Repositories** samler gjenbrukbare SQL-spørringer. Enkelte sidespesifikke lesespørringer og administrative skriveoperasjoner bruker fortsatt EF Core direkte.
 
@@ -217,6 +256,71 @@ En bakgrunnstjeneste bruker sitt eget dependency injection-scope for å rydde op
 
 ## Kom i gang
 
+### Alternativ A — Docker Compose (anbefalt for å prøve applikasjonen)
+
+Kjør hele applikasjonen og SQL Server-databasen i containere. Du trenger ikke separat .NET SDK, LocalDB-installasjon eller manuell databasemigrasjon.
+
+**Forutsetninger:** Git, kjørende Docker Engine eller Docker Desktop med Docker Compose v2 og Linux-containere, en x86-64-maskin som støttes av SQL Server-imaget, tilstrekkelig minne for SQL Server og internettilgang for nedlasting av images, NuGet-pakker og produktdata.
+
+1. Klon prosjektet og gå til rotmappen:
+
+   ```bash
+   git clone https://github.com/elias-kodehode/RazorStoreApp.git
+   cd RazorStoreApp
+   ```
+
+2. Kopier miljøvariabelmalen til en lokal `.env`-fil.
+
+   PowerShell:
+
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+
+   Bash:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+   Rediger `.env` og erstatt eksempelverdien for `MSSQL_SA_PASSWORD` med et eget sterkt passord for utviklingsdatabasen. Bruk minst åtte tegn og en kombinasjon av store og små bokstaver, tall og spesialtegn. Unngå tegn som krever escaping i tilkoblingsstrengen eller Compose (for eksempel semikolon, anførselstegn og dollartegn). Den faktiske `.env`-filen er utelatt fra Git og Dockers byggekontekst.
+
+3. Bygg og start begge tjenestene:
+
+   ```bash
+   docker compose up --build -d
+   ```
+
+4. Åpne **[http://localhost:8080](http://localhost:8080)** når oppstarten er fullført. Første oppstart kan ta lengre tid på grunn av nedlasting av images, opprettelse av databasen og seeding av demonstrasjonsdata.
+
+   For å kontrollere oppstarten eller feilsøke:
+
+   ```bash
+   docker compose ps
+   docker compose logs -f
+   ```
+
+   Trykk Ctrl+C for å avslutte loggvisningen uten å stoppe containerne.
+
+5. Bruk utviklingskontoene som er beskrevet under [Prøv demokontoene](#5-prøv-demokontoene).
+
+**Stopp og omstart:**
+
+```bash
+docker compose down
+docker compose up -d
+```
+
+Det navngitte volumet `sqlserver-data` bevarer databasen når containere opprettes på nytt. Behold samme databasepassord ved gjenbruk av volumet.
+
+For en bevisst nullstilling av demonstrasjonsdatabasen kan du kjøre `docker compose down -v`. **Dette sletter databasevolumet og alle tilhørende data permanent.** Neste oppstart oppretter en ny database med demonstrasjonsdata.
+
+> Dette oppsettet er kun beregnet på lokal utvikling og demonstrasjon. Det bruker HTTP bundet til localhost, SQL Server Developer Edition, en administratortilkobling til utviklingsdatabasen og ferdigopprettede demokontoer. Det skal ikke eksponeres offentlig eller brukes som produksjonsoppsett.
+
+### Alternativ B — Lokal .NET-utvikling / Visual Studio
+
+Det opprinnelige Windows-/LocalDB-oppsettet er fortsatt tilgjengelig. Åpne `RazorShoppingApp.slnx` i en kompatibel Visual Studio-installasjon og velg den vanlige HTTP- eller HTTPS-profilen i stedet for Docker Compose, eller følg CLI-stegene nedenfor.
+
 ### Forutsetninger
 
 - .NET 11 SDK som støtter prosjektets target framework og språkfunksjoner.
@@ -245,9 +349,9 @@ dotnet user-secrets set "ConnectionStrings:DefaultConnection" 'Server=(localdb)\
 
 Ved bruk av en annen SQL Server-installasjon må servernavn og autentiseringsinnstillinger tilpasses. Bruk en egen utviklingsdatabase.
 
-### 3. Kjør databasemigrasjoner
+### 3. Kjør databasemigrasjoner (valgfritt manuelt steg)
 
-Installer EF Core CLI ved behov, med en versjon som er kompatibel med prosjektets EF Core-pakker:
+Ved oppstart i Development kjøres ventende migrasjoner nå automatisk. For å håndtere migrasjoner manuelt kan du installere EF Core CLI ved behov, med en versjon som er kompatibel med prosjektets EF Core-pakker:
 
 ```bash
 dotnet tool install --global dotnet-ef --version 11.0.0
@@ -319,6 +423,10 @@ Eksempel på et søk som kan deles:
 | [BasketCleanerService.cs](RazorShoppingApp/Services/BasketCleanerService.cs) | Bakgrunnsprosesser med hosted services |
 | [_BasketPreview.cshtml](RazorShoppingApp/Pages/Shared/_BasketPreview.cshtml) | Gjenbrukbart, serverrendret modalinnhold |
 | [AppDbContext.cs](RazorShoppingApp/Data/AppDbContext.cs) | Entitetsrelasjoner, begrensninger og desimalpresisjon |
+| [Program.cs](RazorShoppingApp/Program.cs) | Migrasjoner, seeding og miljøspesifikk oppstart |
+| [Dockerfile](RazorShoppingApp/Dockerfile) | Flertrinnsbygg og kjøring uten root-rettigheter |
+| [docker-compose.yml](docker-compose.yml) | Containernettverk, helsesjekk og vedvarende datalagring |
+| [docker.yml](.github/workflows/docker.yml) | Automatisert containerbygg og HTTP-smoke-test |
 
 ## Læringsutbytte
 
@@ -334,6 +442,8 @@ Prosjektet demonstrerer praktisk erfaring med:
 | Sikkerhet | Identity, rollebasert tilgang, eierskapskontroller, antiforgery-beskyttede skjemaer og parameterisert SQL |
 | Frontend | Responsiv Bootstrap-navigasjon, tilgjengelige kontroller, lagring av temavalg og asynkront, serverrendret modalinnhold |
 | Bakgrunnsprosesser | Hosted services, cancellation og scoped databasetilgang |
+| Containerisering | Docker-images, flertrinnsbygg, Compose-nettverk, helsesjekker, volumer og konfigurasjonsprioritet |
+| Kontinuerlig integrasjon | GitHub Actions, Linux-runnere, HTTP-smoke-tester, logging og opprydding |
 
 En viktig arkitektonisk lærdom er at teknologivalg bør løse konkrete problemer. Dapper ble introdusert for å lære SQL direkte, ikke fordi EF Core måtte erstattes. Gjenbrukbare spørringer for produkter, handlekurver og ordrer ble samlet i egne repositories, mens eksisterende forretningsoperasjoner ble beholdt i services.
 
@@ -341,7 +451,7 @@ En viktig arkitektonisk lærdom er at teknologivalg bør løse konkrete probleme
 
 Dette er et læringsprosjekt under utvikling. Muligheter for videre arbeid inkluderer:
 
-- Automatiserte integrasjonstester for SQL-spørringer, autorisasjon og kjøp.
+- Utvide den automatiserte verifiseringen utover dagens Docker-smoke-test til SQL-spørringer, autorisasjon, kjøp og bevaring av data ved omstart.
 - Bedre håndtering av samtidige oppdateringer av handlekurver og kjøp.
 - En brukervennlig løsning for sletting eller arkivering av produkter som er referert i historiske ordrer.
 - Utvide administrasjonspanelet med nylige ordrer, kundeantall, bestselgere og salgstrender.
