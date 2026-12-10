@@ -15,7 +15,7 @@ public class IndexModel(
     public async Task OnGetAsync()
     {
         this.Statistics = await orderRepository.GetOrderStatisticsAsync();
-        this.TotalProducts = await productRepository.GetTotalProductCountAsync();
         this.Categories = await productRepository.GetCategoriesAsync();
+        this.TotalProducts = Categories.Sum(c => c.ProductCount);
     }
 }

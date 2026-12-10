@@ -123,10 +123,6 @@ body {
     vertical-align: middle;
 }
 
-.text-capitalize {
-    text-transform: capitalize
-}
-
 .management-card{
     cursor:pointer;
     transition: 
@@ -177,7 +173,13 @@ body {
         border-radius: 6px;
     }
 
-        #navbarContent .nav-link:hover {
-            background-color: var(--bs-tertiary-bg);
-        }
+    #navbarContent .nav-link:hover {
+        background-color: var(--bs-tertiary-bg);
+    }
+
+    #navbarContent .nav-link > .bi{
+        width:1.5rem;
+        text-align: center;
+        flex-shrink:0;
+    }
 }

@@ -13,7 +13,9 @@
         {
             <li class="nav-item" title="Wallet">
                 <div class="nav-link">
-                    @user.Credit.ToNok()
+                    <i class="bi bi-wallet" aria-hidden="true"></i>
+                    <span class="d-lg-none ms-2">Wallet:</span>
+                    <span class="ms-2">@user.Credit.ToNok()</span>
                 </div>
             </li>
         }
@@ -24,12 +26,13 @@
                         onclick="showBasket()"
                         title="Basket"
                         aria-label="Show basket">
-                    <i class="bi bi-cart me-1" aria-hidden="true"></i>
+
+                <i class="bi bi-cart" aria-hidden="true"></i>
                 <span class="d-lg-none ms-2">Basket</span>
 
                     @if(basketQuantity > 0)
                     {
-                        <span class="basket-badge text-bg-danger">
+                        <span class="basket-badge ms-2 text-bg-danger">
                             @basketQuantity
                         </span>
                     }
@@ -51,7 +54,7 @@
          </li>
         <li class="nav-item">
             <a class="nav-link" asp-area="Identity" asp-page="/Account/Manage/Index" title="Manage">
-                <i class="bi bi-person-circle"></i>
+                <i class="bi bi-person-circle" aria-hidden="true"></i>
                 <span class="d-lg-none ms-2">My account</span>
             </a>
         </li>
@@ -79,7 +82,8 @@
                 <button  
                     type="submit" 
                     class="nav-link btn" 
-                    title="Log out">
+                    title="Log out"
+                    aria-label="Log out">
                         <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
                         <span class="d-lg-none ms-2">Log out</span>
                 </button>
