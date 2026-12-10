@@ -38,13 +38,19 @@ public class IndexModel(
     [BindProperty(SupportsGet = true)]
     public int PageNumber { get; set; } = 1;
 
+    [BindProperty(SupportsGet = true)]
+    [StringLength(100)]
+    public string? Category { get; set; } = null;
+
     public int TotalProductCount { get; private set; }
 
+    public List<CategorySummary> Categories { get; private set; } = [];
     public async Task<IActionResult> OnGetAsync()
     {
         ValidateFilters();
 
-        this.TotalProductCount = await productRepository.GetTotalProductCountAsync();
+        this.Categories = await productRepository.GetCategoriesAsync();
+        this.TotalProductCount = this.Categories.Sum(c => c.ProductCount);
         if (!ModelState.IsValid)
         {
             Products = new([], 0, 1, 12);
@@ -54,23 +60,22 @@ public class IndexModel(
         this.PageNumber = Math.Max(1, PageNumber);
 
 
+
         this.Products = await productRepository.SearchProductsAsync(
             searchTerm: Search,
+            category: Category,
             minPrice: MinPrice,
             maxPrice: MaxPrice,
             sorting: Sorting,
             page: PageNumber);
 
+
+
+
         if (this.PageNumber > this.Products.TotalPages && this.Products.TotalPages > 0)
         {
-            return RedirectToPage("/Index", new
-            {
-                Search,
-                MinPrice,
-                MaxPrice,
-                Sorting,
-                PageNumber = Products.TotalPages
-            });
+            PageNumber = this.Products.TotalPages;
+            return RedirectToProducts();
         }
         return Page();
     }
@@ -106,16 +111,17 @@ public class IndexModel(
     private RedirectToPageResult ShowError(string message)
     {
         this.TempData["Error"] = message;
-        return RedirectToPage();
+        return RedirectToProducts();
     }
 
     private RedirectToPageResult RedirectToProducts() => RedirectToPage("/Index", new
     {
         Search,
+        Category,
         MinPrice,
         MaxPrice,
-        Sorting,
-        PageNumber
+        Sorting = Sorting == ProductSort.Default ? (ProductSort?)null : Sorting,
+        PageNumber = PageNumber <= 1 ? (int?)null : PageNumber
     });
 
     private void ValidateFilters()

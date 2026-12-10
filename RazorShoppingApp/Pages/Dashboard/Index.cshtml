@@ -1,8 +1,172 @@
 ﻿@page "/Dashboard"
-@using Microsoft.AspNetCore.Authorization
-@attribute [Authorize(Roles = "Admin")]
+@model RazorShoppingApp.Pages.Dashboard.IndexModel
+@{
+    ViewData["Title"] = "Dashboard";
+
+    var statistics = new[]
+    {
+        ("Total Sales", Model.Statistics.TotalSales.ToNok(), "bi-wallet2"),
+        ("Total Orders", Model.Statistics.TotalOrders.ToString(), "bi-bag-check"),
+        ("Average Order Value", Model.Statistics.AverageOrderValue.ToNok(), "bi-bar-chart"),
+        ("Items Sold", Model.Statistics.TotalItemsSold.ToString(), "bi-box-seam"),
+        ("Total Products", Model.TotalProducts.ToString(), "bi-boxes"),
+        ("Categories", Model.Categories.Count.ToString(), "bi-tags")
+    };
+}
 
 
-<a class="btn btn-primary" asp-page="/Dashboard/Users/Index">Manage Users</a>
-<a class="btn btn-primary" asp-page="/Dashboard/Products/Index">Manage Products</a>
-<a class="btn btn-primary" asp-page="/Dashboard/Orders/Index">Manage Orders</a>
+<div class="mb-4">
+    <h2 class="fw-bold mb-1">Dashboard</h2>
+    <p class="text-body-secondary mb-0">
+        Overview of your store
+    </p>
+</div>
+
+
+
+
+<h5 class="mb-3">Management</h5>
+
+<div class="row g-3 mb-4">
+
+    @* Manage Users *@
+    <div class="col-md-4">
+        <a asp-page="/Dashboard/Users/Index" class="card management-card h-100 shadow-sm rounded-4 text-decoration-none text-body">
+            
+            @* Card *@
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center">
+                    <i class="bi bi-people fs-3 text-primary"></i>
+                    <i class="bi bi-arrow-right fs-5 management-arrow" aria-hidden="true"></i>
+                </div>
+
+                <h5 class="mt-3">Manage Users</h5>
+
+                <p class="text-body-secondary small mb-0">
+                    Manage customers, roles and store credit.
+                </p>
+            </div>
+        </a>
+    </div>
+
+    @* Manage Products *@
+    <div class="col-md-4">
+        <a asp-page="/Dashboard/Products/Index" class="card management-card h-100 shadow-sm rounded-4 text-decoration-none text-body">
+            
+            @* Card*@
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center">
+                    <i class="bi bi-box-seam fs-3 text-primary"></i>
+                    <i class="bi bi-arrow-right fs-5 management-arrow" aria-hidden="true"></i>
+                </div>
+
+                <h5 class="mt-3">Manage Products</h5>
+
+                <p class="text-body-secondary small mb-0">
+                    Create, edit and manage your products.
+                </p>
+            </div>
+        </a>
+    </div>
+
+    @* Manage Orders*@
+    <div class="col-md-4">
+        <a asp-page="/Dashboard/Orders/Index" class="card management-card h-100 shadow-sm rounded-4 text-decoration-none text-body">
+            
+            @* Card *@
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center">
+                    <i class="bi bi-bag-check fs-3 text-primary"></i>
+                    <i class="bi bi-arrow-right fs-5 management-arrow" aria-hidden="true"></i>
+                </div>
+                <h5 class="mt-3">Manage Orders</h5>
+
+                <p class="text-body-secondary small mb-0">
+                    Review orders and customer purchases.
+                </p>
+            </div>
+        </a>
+    </div>
+
+</div>
+
+<h5 class="mb-3">Store overview</h5>
+
+
+@* Statistics Overview *@
+<div class="row g-3 mb-4">
+    @foreach(var (label, value, icon) in statistics)
+    {
+        <div class="col-12 col-sm-6 col-lg-4">
+            <div class="card shadow-sm h-100 rounded-4">
+                @* Card *@
+                <div class="card-body p-4 d-flex flex-column">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span class="text-body-secondary">
+                            @label
+                        </span>
+                        <i class="bi @icon fs-4 text-body-secondary"></i>
+                    </div>
+                    <p class="fs-4 fw-bold mb-0 mt-auto">
+                        @value
+                    </p>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+
+@* Statistics *@
+<div class="card shadow-sm rounded-4 mb-4">
+    @* Card*@
+    <div class="card-body p-4">
+        <h5 class="card-title mb-1">Products by category</h5>
+
+        <p class="text-body-secondary small">
+            Distribution of products in your store
+        </p>
+        <hr />
+        @if(Model.Categories.Count == 0)
+        {
+            <p class="text-body-secondary text-center py-3 mb-0">
+                No products available.
+            </p>
+        }
+        else
+        {
+            @foreach (var category in Model.Categories.OrderByDescending(c => c.ProductCount))
+            {
+                var percentage = Model.TotalProducts == 0
+                ? 0
+                : (double)category.ProductCount / Model.TotalProducts * 100;
+
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-capitalize">
+                            @category.Category.Replace("-", " ")
+                        </span>
+
+                        <span class="fw-semibold">
+                            @category.ProductCount
+                        </span>
+                    </div>
+
+                    <div class="progress"
+                         style="height: 8px;"
+                         role="progressbar"
+                         aria-label="@category.Category"
+                         aria-valuenow="@percentage.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                         aria-valuemin="0"
+                         aria-valuemax="100">
+                        <div class="progress-bar"
+                             style="width: @(percentage.ToString(System.Globalization.CultureInfo.InvariantCulture))%">
+                        </div>
+
+                    </div>
+                </div>
+            }
+        }
+    </div>
+</div>
+

@@ -20,6 +20,7 @@ public static class ProductSeeder
                 dto => new Product {
                     Name = dto.Title,
                     Description = dto.Description,
+                    Category = dto.Category,
                     ImageUrl = dto.Thumbnail,
                     Price = Math.Round(dto.Price * 10m,2)
                 })
@@ -33,6 +34,7 @@ public static class ProductSeeder
     private record ProductData(
         string Title,
         string Description,
+        string Category,
         decimal Price,
         string Thumbnail);
 }
