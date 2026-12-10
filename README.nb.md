@@ -29,11 +29,18 @@ Etter hvert som prosjektet utviklet seg, ble det også en måte å lære relasjo
 ### Nettbutikk
 
 - Åpen produktkatalog med bilder, beskrivelser og priser i norske kroner (NOK).
-- Søk i produktnavn og beskrivelser, med valgfrie minimums- og maksimumspriser.
+- Søk i produktnavn og beskrivelser, med valgfrie pris- og kategorifiltre.
+- Kategorimeny med antall produkter per kategori i hele katalogen. Kategorier importeres fra DummyJSON.
 - Prissortering og paginering i databasen (12 produkter per side som standard).
-- Søk og filtre lagres i URL-ens query string, slik at søk kan deles og lagres som bokmerker.
+- Søk og filtre lagres i URL-ens query string, slik at søk kan deles og lagres som bokmerker. Tomme filtre og standardverdier utelates ved innsending av filterskjemaet, og aktive filtre og sidenummer beholdes når produkter legges i handlekurven.
 - Validering på serveren, melding ved tomme søkeresultater og håndtering av ugyldige sidenumre.
 - Produktdetaljer i en Bootstrap-modal som lastes asynkront som en Razor partial view.
+
+### Felles brukergrensesnitt
+
+- Responsiv Bootstrap-navigasjon med sammenleggbar mobilmeny og beskrivende etiketter på mobil.
+- Bytte mellom lyst og mørkt tema for både innloggede og anonyme besøkende. Valget lagres i nettleserens `localStorage` og gjenopprettes tidlig ved sidelasting.
+- Tilgjengelige navn på kontroller, synlig tastaturfokus og støtte for redusert bevegelse i kortanimasjoner.
 
 ### Handlekurv og kjøp
 
@@ -47,17 +54,19 @@ Etter hvert som prosjektet utviklet seg, ble det også en måte å lære relasjo
 
 ### Administrasjon
 
+- Administrasjonspanel med snarveier, samlet salgsverdi, antall ordrer, gjennomsnittlig ordreverdi, antall solgte varer, produktantall og kategoriantall.
+- Fordeling av produkter per kategori, visualisert med fremdriftsindikatorer.
 - Produktoversikt med funksjoner for opprettelse, redigering og sletting.
 - Kundeoversikt og rolleadministrasjon.
 - Tildeling av butikkreditt og visning av kunders kjøpshistorikk.
 - Ordreoversikt og detaljer for enkeltordrer.
-- Ordrestatistikk, inkludert totalt antall ordrer, salgsverdi, gjennomsnittlig ordreverdi og antall solgte varer.
+- Ordrestatistikk i ordreoversikten. Administrasjonspanelet beregner statistikken med SQL-aggregering gjennom Dapper.
 
 ### Bakgrunnsprosesser og utviklingsdata
 
 - Handlekurver utløper etter fem dager. Relevante handlekurvoperasjoner fornyer utløpstidspunktet.
 - En bakgrunnstjeneste sletter utløpte handlekurver med jevne mellomrom.
-- Ved oppstart i utviklingsmiljøet opprettes roller, en administrator, eksempelprodukter, fiktive kunder og historiske ordrer.
+- Ved oppstart i utviklingsmiljøet opprettes roller, en administrator, eksempelprodukter med kategorier, fiktive kunder og historiske ordrer.
 - Produktdata hentes fra [DummyJSON](https://dummyjson.com/), mens [Bogus](https://github.com/bchavez/Bogus) genererer syntetiske kunde- og ordredata.
 
 ## Teknologistakk
@@ -69,9 +78,9 @@ Etter hvert som prosjektet utviklet seg, ble det også en måte å lære relasjo
 | ASP.NET Core Identity | Autentisering og rolleadministrasjon |
 | SQL Server | Relasjonell datalagring |
 | Entity Framework Core | Migrasjoner, relasjoner, change tracking og lagring |
-| Dapper | Egenskrevne, parameteriserte SQL-spørringer for produktdata og antall varer i handlekurven |
+| Dapper | Egenskrevne, parameteriserte SQL-spørringer for produktdata, kategoriantall, antall varer i handlekurven og ordrestatistikk |
 | Bootstrap og Bootstrap Icons | Responsivt design, komponenter og modaler |
-| JavaScript / Fetch API | Asynkron forhåndsvisning av produkter og handlekurv |
+| JavaScript / Fetch API | Asynkron forhåndsvisning av produkter og handlekurv, opprydding av filterparametere og lagring av temavalg |
 | Bogus / DummyJSON | Demonstrasjonsdata for utviklingsmiljøet |
 
 ## Arkitektur
@@ -82,7 +91,7 @@ Applikasjonen skiller mellom presentasjon, forretningslogikk og datatilgang uten
 flowchart TD
     Browser[Nettleser / Razor-visninger]
     Pages[Razor PageModels]
-    Repo[ProductRepository og BasketRepository / Dapper]
+    Repo[ProductRepository, BasketRepository og OrderRepository / Dapper]
     Services[Basket-, Order- og UserManagement-tjenester]
     EF[EF Core / AppDbContext]
     Identity[ASP.NET Core Identity]
@@ -106,9 +115,9 @@ flowchart TD
 RazorShoppingApp/
 ├── Common/             # Felles typer for sortering og paginering
 ├── Data/               # Databasekonfigurasjon, Identity og seedere
-│   └── Repositories/   # Dapper-spørringer for produkter og handlekurv
+│   └── Repositories/   # Dapper-spørringer for produkter, handlekurv og ordrer
 ├── Extensions/         # Gjenbrukbare hjelpemetoder, blant annet valutaformat
-├── Models/             # Produkter, handlekurver, ordrer og varelinjer
+├── Models/             # Entiteter og lesemodeller for statistikk
 ├── Pages/
 │   ├── Dashboard/      # Administrasjonssider
 │   └── Shared/         # Layout og gjenbrukbare partial views
@@ -126,19 +135,20 @@ Felles Razor partial views gjør at kunde- og administrasjonssidene kan vise ord
 
 ### Hybrid datatilgang
 
-I stedet for å erstatte EF Core i hele applikasjonen bruker prosjektet Dapper til lesing av produktdata og beregning av antall varer i handlekurven, samtidig som EF Core beholdes for skriveoperasjoner, migrasjoner, Identity og eksisterende relasjonelle spørringer.
+I stedet for å erstatte EF Core i hele applikasjonen bruker prosjektet Dapper til lesing av produktdata, kategoriantall, beregning av antall varer i handlekurven og ordrestatistikk i administrasjonspanelet, samtidig som EF Core beholdes for skriveoperasjoner, migrasjoner, Identity og eksisterende relasjonelle spørringer.
 
 Dapper bruker databasetilkoblingen til den scoped EF Core-konteksten. Begge tilnærmingene benytter dermed samme SQL Server-database.
 
 [Produktrepositoryet](RazorShoppingApp/Data/Repositories/ProductRepository.cs) demonstrerer:
 
 - Parameteriserte `LIKE`-spørringer på tvers av flere kolonner.
-- Valgfrie prisfiltre som kan være `null`.
+- Valgfrie pris- og kategorifiltre som kan være `null`.
 - Forhåndsdefinerte SQL-sorteringsuttrykk i stedet for vilkårlig SQL fra brukeren.
 - Unik produkt-ID som sekundær sorteringsnøkkel for deterministisk paginering.
 - Paginering med SQL Servers `OFFSET` / `FETCH NEXT`.
 - Dappers `QueryMultipleAsync` for å hente gjeldende side og totalt antall treff i én databaseforespørsel.
-- En separat telling av hele produktkatalogen for å skille totalt antall produkter fra antall søketreff.
+- `GROUP BY Category` og `COUNT(*)` for å hente kategorioversikter til både nettbutikken og administrasjonspanelet.
+- Totalt produktantall beregnes fra kategorioversikten, slik at en ekstra databasespørring unngås på disse sidene.
 
 Eksempel på filtreringslogikken:
 
@@ -146,11 +156,25 @@ Eksempel på filtreringslogikken:
 WHERE (Name LIKE @SearchTerm OR Description LIKE @SearchTerm)
   AND (@MinPrice IS NULL OR Price >= @MinPrice)
   AND (@MaxPrice IS NULL OR Price <= @MaxPrice)
+  AND (@Category IS NULL OR Category = @Category)
 ```
 
-Søkeord, priser og pagineringsverdier sendes som parametere. Sorteringssyntaksen velges blant forhåndsdefinerte uttrykk i C#, fordi SQL-nøkkelord ikke kan sendes som vanlige spørringsparametere.
+Søkeord, kategorier, priser og pagineringsverdier sendes som parametere. Sorteringssyntaksen velges blant forhåndsdefinerte uttrykk i C#, fordi SQL-nøkkelord ikke kan sendes som vanlige spørringsparametere.
 
 [BasketRepository](RazorShoppingApp/Data/Repositories/BasketRepository.cs) bruker `INNER JOIN`, `SUM` og `COALESCE` til å beregne antall varer i den innloggede kundens aktive handlekurv uten å hente produktentiteter. Utløpte handlekurver utelates, og et tomt resultat gir null varer.
+
+[OrderRepository](RazorShoppingApp/Data/Repositories/OrderRepository.cs) beregner ordrestatistikk til administrasjonspanelet direkte i SQL:
+
+```sql
+SELECT
+    COUNT(DISTINCT o.Id) AS TotalOrders,
+    COALESCE(SUM(oi.Quantity * oi.UnitPrice), 0) AS TotalSales,
+    COALESCE(SUM(oi.Quantity), 0) AS TotalItemsSold
+FROM Orders AS o
+LEFT JOIN OrderItems AS oi ON o.Id = oi.OrderId;
+```
+
+`COUNT(DISTINCT ...)` sørger for at hver ordre bare telles én gang etter koblingen mot ordrelinjene. Salgsverdien bruker historiske enhetspriser, og `COALESCE` håndterer tomme resultater. Dapper mapper den ene resultatraden til `OrderStatistics`, som beregner gjennomsnittlig ordreverdi i C#. `CategorySummary` brukes på tilsvarende måte til grupperte produktantall. Disse lesemodellene er ikke EF Core-entiteter.
 
 ### Datamodell
 
@@ -166,6 +190,7 @@ erDiagram
 
 Viktige valg i databasedesignet:
 
+- Produkter lagrer kategorien som en enkel tekstverdi (opptil 100 tegn), uten en egen kategorientitet. Produkter uten kategori får en standardverdi.
 - En bruker kan ha én handlekurv og flere ordrer.
 - Sammensatte unike indekser forhindrer duplikate produktoppføringer i samme handlekurv eller ordre.
 - Pengebeløp lagres med desimalpresisjon (18,2), ikke som flyttall.
@@ -240,7 +265,9 @@ dotnet run --launch-profile https
 
 Åpne [https://localhost:7069](https://localhost:7069), eller bruk adressen som vises i konsollen.
 
-Ved oppstart i Development-miljøet forsøker applikasjonen automatisk å fylle en tom produktkatalog med opptil 50 produkter, opprette 50 fiktive kunder og generere eksempler på historiske kjøp. Eksisterende data kontrolleres før seeding. Antall ordrer vil variere.
+Ved oppstart i Development-miljøet forsøker applikasjonen automatisk å fylle en tom produktkatalog med opptil 50 produkter med kategorier, opprette 50 fiktive kunder og generere eksempler på historiske kjøp. Eksisterende data kontrolleres før seeding. Antall ordrer vil variere.
+
+For en eksisterende database kjøres kategorimigrasjonen som vanlig. Seederne importerer ikke produktene på nytt dersom katalogen allerede er fylt, så eldre produkter kan forbli ukategoriserte frem til de oppdateres. Ikke slett en eksisterende database bare for å fornye demonstrasjonsdata.
 
 ### 5. Prøv demokontoene
 
@@ -252,11 +279,11 @@ Disse seederne inneholder innloggingsopplysninger kun beregnet på lokal demonst
 
 | Rute | Funksjonalitet |
 | --- | --- |
-| `/` | Produktkatalog, søk, prisfiltre og paginering |
+| `/` | Produktkatalog, søk, kategori- og prisfiltre samt paginering |
 | `/Basket` | Endring av antall, tilgjengelig kreditt og kjøp |
 | `/Orders` | Kundens ordrehistorikk |
 | `/Order/{id}` | Detaljer for en kundeordre |
-| `/Dashboard` | Inngang til administrasjonsområdet |
+| `/Dashboard` | Administrasjonspanel, salgstall, kategorifordeling og snarveier |
 | `/Dashboard/Products` | Produktadministrasjon |
 | `/Dashboard/Users` | Bruker- og kredittadministrasjon |
 | `/Dashboard/Orders` | Ordrestatistikk og ordreoversikt |
@@ -264,16 +291,16 @@ Disse seederne inneholder innloggingsopplysninger kun beregnet på lokal demonst
 
 Forslag til gjennomgang:
 
-1. Utforsk nettbutikken uten å logge inn, og prøv søk eller prisfiltrering.
+1. Utforsk nettbutikken uten å logge inn, og prøv søk, kategori- eller prisfiltrering. Bytt tema og last siden på nytt for å se at valget er lagret.
 2. Logg inn, legg til et produkt og åpne forhåndsvisningen av handlekurven fra navigasjonsmenyen.
 3. Åpne hele handlekurven, kontroller tilgjengelig kreditt og gjennomfør et simulert kjøp.
 4. Se den nye ordren i kundens ordrehistorikk.
-5. Logg inn som utviklingsadministrator og utforsk kunder, produkter og ordrestatistikk.
+5. Logg inn som utviklingsadministrator og utforsk administrasjonspanelet, kategorifordelingen, kunder, produkter og ordrestatistikk.
 
 Eksempel på et søk som kan deles:
 
 ```text
-/?Search=phone&MinPrice=500&Sorting=PriceAscending&PageNumber=1
+/?Category=furniture&MinPrice=500&Sorting=PriceAscending
 ```
 
 ### Sentrale kildekodefiler
@@ -281,8 +308,12 @@ Eksempel på et søk som kan deles:
 | Fil | Hva den demonstrerer |
 | --- | --- |
 | [Pages/Index.cshtml.cs](RazorShoppingApp/Pages/Index.cshtml.cs) | GET/POST-handlers, model binding, validering og paginering |
-| [ProductRepository.cs](RazorShoppingApp/Data/Repositories/ProductRepository.cs) | Parameteriserte Dapper-spørringer og SQL-paginering |
+| [ProductRepository.cs](RazorShoppingApp/Data/Repositories/ProductRepository.cs) | Parameteriserte Dapper-spørringer, kategorigruppering og SQL-paginering |
 | [BasketRepository.cs](RazorShoppingApp/Data/Repositories/BasketRepository.cs) | SQL-joins og aggregering av antall varer til indikatoren i navigasjonsmenyen |
+| [OrderRepository.cs](RazorShoppingApp/Data/Repositories/OrderRepository.cs) | SQL-aggregering av ordrer og historiske salgstall |
+| [Dashboard/Index.cshtml.cs](RazorShoppingApp/Pages/Dashboard/Index.cshtml.cs) | Gjenbruk av repository-spørringer til administrasjonspanelet |
+| [Dashboard/Index.cshtml](RazorShoppingApp/Pages/Dashboard/Index.cshtml) | Responsive statistikkort og kategorifordeling |
+| [theme.js](RazorShoppingApp/wwwroot/js/theme.js) | Lagring av temavalg i nettleseren |
 | [BasketService.cs](RazorShoppingApp/Services/BasketService.cs) | Handlekurvens livssyklus, eierskap og antallshåndtering |
 | [OrderService.cs](RazorShoppingApp/Services/OrderService.cs) | Kjøpsregler og lagring av ordrer |
 | [BasketCleanerService.cs](RazorShoppingApp/Services/BasketCleanerService.cs) | Bakgrunnsprosesser med hosted services |
@@ -297,14 +328,14 @@ Prosjektet demonstrerer praktisk erfaring med:
 | --- | --- |
 | Razor Pages | GET/POST-handlers, routing, model binding, Tag Helpers, validering, layouts og partial views |
 | C# | Async/await, LINQ, records, result unions, generics og extension methods |
-| SQL | Parameterbinding, valgfrie filtre, sortering, aggregering, paginering og flere resultatsett |
+| SQL | Parameterbinding, valgfrie filtre, sortering, `GROUP BY`, joins, telling av unike verdier, aggregering, paginering og flere resultatsett |
 | EF Core | Entitetsrelasjoner, migrasjoner, begrensninger, change tracking og lagring |
 | Applikasjonsdesign | Dependency injection, scoped services, repositories og skille mellom forretningslogikk og presentasjon |
 | Sikkerhet | Identity, rollebasert tilgang, eierskapskontroller, antiforgery-beskyttede skjemaer og parameterisert SQL |
-| Frontend | Responsive Bootstrap-layouter og asynkront, serverrendret modalinnhold |
+| Frontend | Responsiv Bootstrap-navigasjon, tilgjengelige kontroller, lagring av temavalg og asynkront, serverrendret modalinnhold |
 | Bakgrunnsprosesser | Hosted services, cancellation og scoped databasetilgang |
 
-En viktig arkitektonisk lærdom er at teknologivalg bør løse konkrete problemer. Dapper ble introdusert for å lære SQL direkte, ikke fordi EF Core måtte erstattes. Gjenbrukbare produktspørringer ble samlet i et repository, mens eksisterende forretningsoperasjoner ble beholdt i services.
+En viktig arkitektonisk lærdom er at teknologivalg bør løse konkrete problemer. Dapper ble introdusert for å lære SQL direkte, ikke fordi EF Core måtte erstattes. Gjenbrukbare spørringer for produkter, handlekurver og ordrer ble samlet i egne repositories, mens eksisterende forretningsoperasjoner ble beholdt i services.
 
 ## Begrensninger og videre utvikling
 
@@ -313,7 +344,9 @@ Dette er et læringsprosjekt under utvikling. Muligheter for videre arbeid inklu
 - Automatiserte integrasjonstester for SQL-spørringer, autorisasjon og kjøp.
 - Bedre håndtering av samtidige oppdateringer av handlekurver og kjøp.
 - En brukervennlig løsning for sletting eller arkivering av produkter som er referert i historiske ordrer.
-- Videre forbedring av kundens ordrehistorikk og administrasjonssidene.
+- Utvide administrasjonspanelet med nylige ordrer, kundeantall, bestselgere og salgstrender.
+- Legge til kategoriredigering i administrative produktskjemaer og forbedre kategorihåndteringen.
+- Videre forbedring av kundens ordrehistorikk.
 - Bedre feilhåndtering i modaler og asynkron oppdatering av handlekurvindikatoren uten sidelasting.
 - Videreføring av en påbegynt handling for å legge til en vare etter innlogging.
 - Flere Dapper-spørringer for relasjonelle joins og rapportering.
