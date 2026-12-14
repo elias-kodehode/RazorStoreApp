@@ -76,6 +76,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
 			.Property(product => product.Price)
 			.HasPrecision(18, 2);
 
+		builder.Entity<Payment>()
+			.Property(payment => payment.Amount)
+			.HasPrecision(18, 2);
+
 		builder.Entity<ApplicationUser>()
 			.Property(user => user.Credit)
 			.HasPrecision(18, 2);

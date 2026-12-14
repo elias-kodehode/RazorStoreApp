@@ -16,6 +16,6 @@ public class Payment
 
 	public string Currency { get; set; } = "NOK";
 	public string Reference { get; set; } = Guid.NewGuid().ToString("N");
-	public DateTime CreatedAt { get; set; }
+	public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 	public DateTime? CompletedAt { get; set; }
 }

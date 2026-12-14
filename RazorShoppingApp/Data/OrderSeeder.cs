@@ -63,6 +63,17 @@ public static class OrderSeeder
 					continue;
 
 				customer.Credit -= total;
+
+				order.Payments.Add(new Payment
+				{
+					Order = order,
+					Amount = total,
+					Method = PaymentMethod.Credit,
+					Status = PaymentStatus.Completed,
+					CreatedAt = order.CreatedAt,
+					CompletedAt = order.CreatedAt
+				});
+
 				orders.Add(order);
 			}
 		}
