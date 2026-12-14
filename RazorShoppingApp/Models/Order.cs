@@ -12,7 +12,7 @@ public class Order
 
 	public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
-	public PaymentStatus PaymentStatus { get; set; } = PaymentStatus.Completed;
+	public PaymentStatus PaymentStatus { get; set; } = PaymentStatus.Incomplete;
 	public PaymentMethod PaymentMethod { get; set; }
 
 	public decimal CalculateTotal()
