@@ -15,7 +15,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261214034535_ConvertPaymentEnumsToStrings";
+    public override string LastMigrationId => "20261214042024_RemovePaymentMethodFromOrder";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -292,11 +292,6 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime>("CreatedAt")
                     .HasColumnType("datetime2");
 
-                b.Property<string>("PaymentMethod")
-                    .IsRequired()
-                    .HasMaxLength(32)
-                    .HasColumnType("nvarchar(32)");
-
                 b.Property<string>("PaymentStatus")
                     .IsRequired()
                     .HasMaxLength(32)
@@ -347,6 +342,56 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("OrderItems");
+            });
+
+        modelBuilder.Entity("RazorShoppingApp.Models.Payment", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<decimal>("Amount")
+                    .HasColumnType("decimal(18,2)");
+
+                b.Property<DateTime?>("CompletedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("Currency")
+                    .IsRequired()
+                    .HasMaxLength(3)
+                    .HasColumnType("nvarchar(3)");
+
+                b.Property<string>("Method")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("nvarchar(32)");
+
+                b.Property<int>("OrderId")
+                    .HasColumnType("int");
+
+                b.Property<string>("Reference")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("nvarchar(64)");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("nvarchar(32)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("OrderId");
+
+                b.HasIndex("Reference")
+                    .IsUnique();
+
+                b.ToTable("Payments");
             });
 
         modelBuilder.Entity("RazorShoppingApp.Models.Product", b =>
@@ -493,6 +538,17 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Product");
             });
 
+        modelBuilder.Entity("RazorShoppingApp.Models.Payment", b =>
+            {
+                b.HasOne("RazorShoppingApp.Models.Order", "Order")
+                    .WithMany("Payments")
+                    .HasForeignKey("OrderId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Order");
+            });
+
         modelBuilder.Entity("RazorShoppingApp.Data.ApplicationUser", b =>
             {
                 b.Navigation("Basket");
@@ -508,6 +564,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("RazorShoppingApp.Models.Order", b =>
             {
                 b.Navigation("Items");
+
+                b.Navigation("Payments");
             });
 #pragma warning restore 612, 618
     }

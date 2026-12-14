@@ -56,7 +56,6 @@ public static class OrderSeeder
 
 				order.Items = orderItems;
 				order.PaymentStatus = PaymentStatus.Completed;
-				order.PaymentMethod = PaymentMethod.Credit;
 
 				var total = order.CalculateTotal();
 

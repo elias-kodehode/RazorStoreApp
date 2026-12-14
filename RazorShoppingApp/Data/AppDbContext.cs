@@ -11,6 +11,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
 	public DbSet<Order> Orders { get; set; }
 	public DbSet<OrderItem> OrderItems { get; set; }
 
+	public DbSet<Payment> Payments { get; set; }
+
 	protected override void OnModelCreating(ModelBuilder builder)
 	{
 		base.OnModelCreating(builder);
@@ -63,10 +65,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
 			.Property(item => item.UnitPrice)
 			.HasPrecision(18, 2);
 
-		builder.Entity<Order>()
-			.Property(order => order.PaymentMethod)
-			.HasConversion<string>()
-			.HasMaxLength(32);
+
 
 		builder.Entity<Order>()
 			.Property(order => order.PaymentStatus)
@@ -84,5 +83,27 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
 		builder.Entity<OrderItem>()
 			.Property(item => item.ProductName)
 			.HasMaxLength(200);
+
+		builder.Entity<Payment>()
+			.Property(payment => payment.Reference)
+			.HasMaxLength(64);
+
+		builder.Entity<Payment>()
+			.HasIndex(payment => payment.Reference)
+			.IsUnique();
+
+		builder.Entity<Payment>()
+			.Property(payment => payment.Currency)
+			.HasMaxLength(3);
+
+		builder.Entity<Payment>()
+			.Property(payment => payment.Method)
+			.HasConversion<string>()
+			.HasMaxLength(32);
+
+		builder.Entity<Payment>()
+			.Property(payment => payment.Status)
+			.HasConversion<string>()
+			.HasMaxLength(32);
 	}
 }

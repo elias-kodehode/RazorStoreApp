@@ -9,11 +9,11 @@ public class Order
 	public string UserId { get; set; } = null!;
 	public ApplicationUser User { get; set; } = null!;
 	public ICollection<OrderItem> Items { get; set; } = [];
+	public ICollection<Payment> Payments { get; set; } = [];
 
 	public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
 	public PaymentStatus PaymentStatus { get; set; } = PaymentStatus.Incomplete;
-	public PaymentMethod PaymentMethod { get; set; }
 
 	public decimal CalculateTotal()
 	{

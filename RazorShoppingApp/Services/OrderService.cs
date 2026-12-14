@@ -40,19 +40,32 @@ public class OrderService(
 			Items = items,
 			UserId = user.Id,
 			User = user,
-			PaymentStatus = PaymentStatus.Pending,
-			PaymentMethod = paymentProvider.Method
+			PaymentStatus = PaymentStatus.Pending
 		};
 
+		var payment = new Payment
+		{
+			Order = order,
+			Amount = order.CalculateTotal(),
+			Method = paymentProvider.Method,
+			Status = PaymentStatus.Pending
+		};
 
-		var paymentResult = await paymentProvider.ProcessPaymentAsync(order);
+		order.Payments.Add(payment);
+
+		var paymentResult = await paymentProvider.ProcessPaymentAsync(payment);
 
 		switch(paymentResult)
 		{
 			case ResultCases.PaymentSuccess:
+				payment.Status = PaymentStatus.Completed;
+				payment.CompletedAt = DateTime.UtcNow;
+
 				order.PaymentStatus = PaymentStatus.Completed;
+
 				db.Orders.Add(order);
 				db.Baskets.Remove(basket);
+
 				await db.SaveChangesAsync();
 				return new ResultCases.CheckoutSuccess(order);
 
